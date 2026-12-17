@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api-error';
 import { friendlyErrorMessage } from '@/lib/errors';
+import { normalizeOptionalPhone } from '@/lib/phone';
 import { ArrowLeft, Upload } from 'lucide-react';
 import { showToast } from '@/components/toast';
 import FileUpload from '@/components/file-upload';
@@ -59,6 +60,10 @@ export default function NewStudentPage() {
    */
   const idempotencyKeyRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
+
+  // A successful submission stays locked until Next.js unmounts this page for
+  // the detail route. Cleanup makes that lifecycle explicit.
+  useEffect(() => () => { submittingRef.current = false; }, []);
 
   const newIdempotencyKey = (): string => {
     if (typeof crypto !== 'undefined') {
@@ -129,13 +134,18 @@ export default function NewStudentPage() {
       // admin currently has selected.
       const activeBranchId = localStorage.getItem('activeBranchId');
       const activeAYId = localStorage.getItem('activeAYId');
+      // Bare dial-code defaults ("+92 ") are not phone numbers. Omit the keys
+      // entirely so the backend never occupies its unique parent User.phone.
+      const phone = normalizeOptionalPhone(form.phone);
+      const studentWhatsapp = normalizeOptionalPhone(form.studentWhatsapp);
       const res = await api.createStudent({
         name: form.name.trim(), gender: form.gender || undefined,
         dateOfBirth: form.dateOfBirth || undefined, bloodGroup: form.bloodGroup || undefined,
         religion: form.religion || undefined, nationality: form.nationality || 'Pakistani',
         motherTongue: form.motherTongue || undefined, bformCnic: form.bformCnic || undefined,
-        phone: form.phone || undefined, studentEmail: form.studentEmail || undefined,
-        studentWhatsapp: form.studentWhatsapp || undefined,
+        ...(phone ? { phone } : {}),
+        studentEmail: form.studentEmail || undefined,
+        ...(studentWhatsapp ? { studentWhatsapp } : {}),
         address: form.address || undefined, city: form.city || undefined,
         postalCode: form.postalCode || undefined, country: form.country || undefined,
         previousSchool: form.previousSchool || undefined, previousClass: form.previousClass || undefined,
@@ -166,8 +176,15 @@ export default function NewStudentPage() {
       outcome = e instanceof ApiError && e.isUncertain ? 'uncertain' : 'terminal';
       showToast('error', friendlyErrorMessage(e));
     } finally {
-      submittingRef.current = false;
-      setSaving(false);
+      if (outcome === 'success') {
+        // 201 (fresh) or 200 (replay/dedupe): keep BOTH the ref lock and the
+        // saving state on until unmount. The router transition is not
+        // instantaneous; an Enter keypress in that window (~140ms in the
+        // live logs) must not fire a second POST.
+      } else {
+        submittingRef.current = false;
+        setSaving(false);
+      }
       if (outcome !== 'uncertain') idempotencyKeyRef.current = null;
     }
   };

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../helpers/test-utils';
 import { ApiError } from '@/lib/api-error';
+import { normalizeOptionalPhone } from '@/lib/phone';
 
 const mockCreateStudent = vi.hoisted(() => vi.fn());
 const mockGetSections = vi.hoisted(() => vi.fn());
@@ -231,18 +232,99 @@ describe('NewStudentPage — idempotency key', () => {
     ));
   });
 
+  it('keeps the submit lock after success until the page unmounts', async () => {
+    mockCreateStudent.mockResolvedValue({ success: true, data: { id: 's-1' } });
+    const view = render(<NewStudentPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1'));
+
+    // Rapid Enter presses after the 201/200 response (during the route
+    // transition) must NOT fire another POST.
+    const form = document.querySelector('form') as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(1));
+
+    // A fresh mount (new form intent) can submit again.
+    view.unmount();
+    render(<NewStudentPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(2));
+  });
+
   it('a successful create clears the key so the next filling starts fresh', async () => {
     mockCreateStudent
       .mockResolvedValueOnce({ success: true, data: { id: 's-1' } })
       .mockResolvedValueOnce({ success: true, data: { id: 's-2' } });
-    render(<NewStudentPage />);
+    const firstView = render(<NewStudentPage />);
     await fillAndSubmit();
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1'));
+    firstView.unmount();
+    render(<NewStudentPage />);
     await fillAndSubmit();
     await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(2));
     const first = mockCreateStudent.mock.calls[0][0].idempotencyKey;
     const second = mockCreateStudent.mock.calls[1][0].idempotencyKey;
     expect(second).toBeTruthy();
     expect(second).not.toBe(first);
+  });
+});
+
+describe('NewStudentPage — phone normalization', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetSections.mockResolvedValue({ success: true, data: [{ id: 'g-1', name: 'Class 5', section: 'A' }] });
+    mockCreateStudent.mockResolvedValue({ success: true, data: { id: 's-1' } });
+  });
+
+  async function fillAndSubmitPhones(phone: string, whatsapp: string) {
+    const nameInput = await screen.findByPlaceholderText('e.g. Ali Hassan');
+    fireEvent.change(nameInput, { target: { value: 'Test Student' } });
+    const classOption = await screen.findByRole('option', { name: 'Class 5 — A' });
+    fireEvent.change(classOption.parentElement as HTMLSelectElement, { target: { value: 'g-1' } });
+    const phoneInput = (await screen.findByText('Guardian Phone')).parentElement!.querySelector('input')!;
+    const whatsappInput = (await screen.findByText('Guardian WhatsApp')).parentElement!.querySelector('input')!;
+    fireEvent.change(phoneInput, { target: { value: phone } });
+    fireEvent.change(whatsappInput, { target: { value: whatsapp } });
+    fireEvent.click(screen.getByText('Create Student'));
+    await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(1));
+    return mockCreateStudent.mock.calls[0][0];
+  }
+
+  it('omits the prefilled bare dial-code values entirely', async () => {
+    render(<NewStudentPage />);
+    const payload = await fillAndSubmitPhones('+92 ', '+92 ');
+    expect(payload.phone).toBeUndefined();
+    expect(payload.studentWhatsapp).toBeUndefined();
+  });
+
+  it('omits whitespace-only and dial-code-only values', async () => {
+    render(<NewStudentPage />);
+    const payload = await fillAndSubmitPhones('   ', '+92');
+    expect(payload.phone).toBeUndefined();
+    expect(payload.studentWhatsapp).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(payload, 'phone')).toBe(false);
+  });
+
+  it('keeps a real number trimmed', async () => {
+    render(<NewStudentPage />);
+    const payload = await fillAndSubmitPhones(' +92 300 1234567 ', '+92 300 7654321');
+    expect(payload.phone).toBe('+92 300 1234567');
+    expect(payload.studentWhatsapp).toBe('+92 300 7654321');
+  });
+});
+
+describe('normalizeOptionalPhone', () => {
+  it.each([
+    [undefined, undefined],
+    ['', undefined],
+    ['   ', undefined],
+    ['+92', undefined],
+    ['+92 ', undefined],
+    ['92', undefined],
+    ['+1', undefined],
+    [' +92 300 1234567 ', '+92 300 1234567'],
+  ])('normalizes %s to %s', (input, expected) => {
+    expect(normalizeOptionalPhone(input)).toBe(expected);
   });
 });
