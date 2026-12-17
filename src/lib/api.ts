@@ -1,4 +1,5 @@
 import config from '@/config';
+import { ApiError } from '@/lib/api-error';
 import { canteenQuery } from '@/lib/canteen';
 import { clearAuthStorage, sanitizePostLoginRedirect } from '@/lib/teacher/auth-routing';
 /**
@@ -12,6 +13,81 @@ import { clearAuthStorage, sanitizePostLoginRedirect } from '@/lib/teacher/auth-
  * It must NEVER be sent from client-side code.
  */
 const PUB_KEY = process.env.NEXT_PUBLIC_PUBLISHABLE_KEY || '';
+
+/** Every request gets a hard deadline; there are NO automatic retries. */
+const REQUEST_TIMEOUT_MS = 20_000;
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Per-request timeout. Uses the native `AbortSignal.timeout` where available,
+ * with an explicit AbortController fallback for older/jsdom runtimes.
+ */
+function createRequestSignal(timeoutMs: number): { signal: AbortSignal; cleanup: () => void } {
+  const ctor = typeof AbortSignal !== 'undefined' ? AbortSignal : undefined;
+  const timeoutFactory = ctor
+    ? (ctor as unknown as { timeout?: (ms: number) => AbortSignal }).timeout
+    : undefined;
+  if (ctor && typeof timeoutFactory === 'function') {
+    return { signal: timeoutFactory.call(ctor, timeoutMs), cleanup: () => {} };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new DOMException('Request timed out', 'TimeoutError')),
+    timeoutMs,
+  );
+  return { signal: controller.signal, cleanup: () => clearTimeout(timer) };
+}
+
+/** Combine a caller-provided signal with the internal timeout signal. */
+function combineSignals(
+  external: AbortSignal | null | undefined,
+  internal: AbortSignal,
+): { signal: AbortSignal; cleanup: () => void } {
+  if (!external) return { signal: internal, cleanup: () => {} };
+
+  const controller = new AbortController();
+  const relay = (source: AbortSignal) => {
+    if (!controller.signal.aborted) {
+      controller.abort((source as AbortSignal & { reason?: unknown }).reason);
+    }
+  };
+  const onExternal = () => relay(external);
+  const onInternal = () => relay(internal);
+
+  if (external.aborted) onExternal();
+  else if (internal.aborted) onInternal();
+  else {
+    external.addEventListener('abort', onExternal, { once: true });
+    internal.addEventListener('abort', onInternal, { once: true });
+  }
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      external.removeEventListener('abort', onExternal);
+      internal.removeEventListener('abort', onInternal);
+    },
+  };
+}
+
+/** Turn a raw fetch rejection into a typed, classifiable transport error. */
+function classifyTransportError(err: unknown): unknown {
+  if (err instanceof ApiError) return err;
+  const name =
+    typeof DOMException !== 'undefined' && err instanceof DOMException
+      ? err.name
+      : (err as { name?: string } | null)?.name;
+  if (name === 'TimeoutError') {
+    return new ApiError('timeout', 'The request timed out. Check your connection and try again.', { cause: err });
+  }
+  if (name === 'AbortError') {
+    return new ApiError('abort', 'The request was cancelled. Please try again.', { cause: err });
+  }
+  if (err instanceof TypeError) {
+    return new ApiError('network', 'Unable to reach the server. Please check your internet connection and try again.', { cause: err });
+  }
+  return err;
+}
 
 /** Standard JSON envelope from MCS API routes. */
 export type ApiJsonResult<T = any> = {
@@ -78,6 +154,20 @@ export async function apiRequest<T = any>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+
+  // Offline guard: mutations fail fast with a clear message instead of hanging
+  // until timeout. Reads are still attempted (cache/service-worker may serve
+  // them). There are deliberately ZERO automatic retries for any method —
+  // a failed mutation is only retried when the user explicitly clicks again.
+  if (
+    !SAFE_METHODS.has(method) &&
+    typeof navigator !== 'undefined' &&
+    navigator.onLine === false
+  ) {
+    throw new ApiError('offline', 'You are offline. Reconnect to the internet and try again.');
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
@@ -94,20 +184,21 @@ export async function apiRequest<T = any>(
   }
 
   const url = `${config.apiUrl}${path}`;
+  const timeout = createRequestSignal(REQUEST_TIMEOUT_MS);
+  const combined = combineSignals(options.signal as AbortSignal | null | undefined, timeout.signal);
+
   let res: Response;
   try {
     res = await fetch(url, {
       ...options,
       headers,
+      signal: combined.signal,
     });
   } catch (err) {
-    const hint =
-      err instanceof TypeError && err.message === 'Failed to fetch'
-        ? 'Unable to reach the server. Please check your internet connection and try again.'
-        : err instanceof Error
-          ? err.message
-          : 'Network request failed';
-    throw new Error(hint);
+    throw classifyTransportError(err);
+  } finally {
+    combined.cleanup();
+    timeout.cleanup();
   }
 
   const data = await res.json().catch(() => ({}));
@@ -117,9 +208,15 @@ export async function apiRequest<T = any>(
     // so failed logins and public invite links never nuke a live session,
     // and requires hadToken so public endpoints can't log anyone out.
     handleExpiredSession();
-    throw new Error('Session expired. Please sign in again.');
+    throw new ApiError('http', 'Session expired. Please sign in again.', { status: 401 });
   }
-  if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+  if (!res.ok) {
+    throw new ApiError(
+      'http',
+      data.message || `Request failed (${res.status})`,
+      { status: res.status, code: data.code },
+    );
+  }
   return data as T;
 }
 

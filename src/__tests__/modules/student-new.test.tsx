@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../helpers/test-utils';
+import { ApiError } from '@/lib/api-error';
 
 const mockCreateStudent = vi.hoisted(() => vi.fn());
 const mockGetSections = vi.hoisted(() => vi.fn());
@@ -175,11 +176,11 @@ describe('NewStudentPage — idempotency key', () => {
     expect(payload.idempotencyKey.length).toBeGreaterThan(0);
   });
 
-  it('a failed submit retried on the same form reuses the same key', async () => {
-    // Retry after a lost/timed-out response must converge server-side on
-    // the first committed admission — never a second student.
+  it('an uncertain failure (network/timeout/5xx) reuses the key on manual retry', async () => {
+    // A lost/timed-out response may have committed server-side. The retry must
+    // carry the same key so the backend converges on one admission.
     mockCreateStudent
-      .mockRejectedValueOnce(new Error('Request failed (status)'))
+      .mockRejectedValueOnce(new ApiError('network', 'Connection dropped'))
       .mockResolvedValueOnce({ success: true, data: { id: 's-1' } });
     render(<NewStudentPage />);
     await fillAndSubmit();
@@ -190,6 +191,44 @@ describe('NewStudentPage — idempotency key', () => {
     const second = mockCreateStudent.mock.calls[1][0].idempotencyKey;
     expect(first).toBeTruthy();
     expect(second).toBe(first);
+  });
+
+  it('a terminal 4xx failure rotates the key for the corrected resubmission', async () => {
+    mockCreateStudent
+      .mockRejectedValueOnce(new ApiError('http', 'Validation failed', { status: 422 }))
+      .mockResolvedValueOnce({ success: true, data: { id: 's-2' } });
+    render(<NewStudentPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByText('Create Student'));
+    await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(2));
+    const first = mockCreateStudent.mock.calls[0][0].idempotencyKey;
+    const second = mockCreateStudent.mock.calls[1][0].idempotencyKey;
+    expect(second).toBeTruthy();
+    expect(second).not.toBe(first);
+  });
+
+  it('ignores repeated Enter-style submits while a request is in flight', async () => {
+    let resolveCreate!: (value: unknown) => void;
+    mockCreateStudent.mockImplementation(() => new Promise((resolve) => { resolveCreate = resolve; }));
+    render(<NewStudentPage />);
+    await fillAndSubmit();
+    const form = document.querySelector('form') as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(1));
+    resolveCreate({ success: true, data: { id: 's-1' } });
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1'));
+  });
+
+  it('announces a backend replay instead of claiming a new student was created', async () => {
+    mockCreateStudent.mockResolvedValueOnce({ success: true, data: { id: 's-1', replayed: true } });
+    render(<NewStudentPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
+      'success',
+      'Student already admitted — opened existing record',
+    ));
   });
 
   it('a successful create clears the key so the next filling starts fresh', async () => {

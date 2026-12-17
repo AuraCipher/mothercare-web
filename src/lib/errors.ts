@@ -3,9 +3,58 @@
  * Never expose internal URLs, Prisma codes, or stack traces to end users.
  */
 
+import { ApiError } from './api-error';
+
 const isDev = process.env.NODE_ENV === 'development';
+const NETWORK_MESSAGE = 'Unable to reach the server. Please check your internet connection and try again.';
+
+/** Short, non-technical backend messages are safe to show verbatim. */
+function passthrough(raw: string, fallback: string): string {
+  const msg = (raw || '').trim();
+  if (msg && msg.length < 100 && !/prisma|P20\d|https?:\/\/|localhost/i.test(msg)) return msg;
+  return fallback;
+}
+
+/**
+ * Typed mapping for errors thrown by `lib/api.ts`. This replaces the old
+ * string-guessing: a timeout/abort/offline failure can no longer be mistaken
+ * for a duplicate ("already exists") just because of its message text.
+ */
+function mapApiError(err: ApiError): string {
+  switch (err.kind) {
+    case 'offline':
+      return 'You are offline. Reconnect to the internet and try again.';
+    case 'timeout':
+      return 'The request timed out. Check your connection and try again.';
+    case 'abort':
+      return 'The request was cancelled. Please try again.';
+    case 'network':
+      return NETWORK_MESSAGE;
+    case 'http': {
+      const status = err.status ?? 0;
+      const raw = err.message || '';
+      if (status === 401) return 'Your session has expired. Please log in again.';
+      if (status === 403) return 'You do not have permission to perform this action.';
+      if (status === 404) return 'The requested resource was not found.';
+      if (status === 409) {
+        // Only a real unique-constraint duplicate is an "already exists".
+        // Other 409s (e.g. admission-number allocation exhausted) keep their
+        // own, accurate backend message.
+        if (err.code === 'P2002' || /already exists|duplicate/i.test(raw)) {
+          return 'This item already exists. Please check your input.';
+        }
+        return passthrough(raw, 'This action conflicts with existing data. Please review and try again.');
+      }
+      if (status === 422) return 'Please check your input and try again.';
+      if (status === 429) return 'Too many requests. Please wait a moment and try again.';
+      if (status >= 500) return 'Something went wrong on our end. Please try again later.';
+      return passthrough(raw, 'Something went wrong. Please try again.');
+    }
+  }
+}
 
 export function friendlyErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) return mapApiError(err);
   if (err instanceof TypeError && err.message === 'Failed to fetch') {
     return 'Unable to reach the server. Please check your internet connection and try again.';
   }

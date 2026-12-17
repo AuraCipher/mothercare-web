@@ -3,6 +3,8 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { ApiError } from '@/lib/api-error';
+import { friendlyErrorMessage } from '@/lib/errors';
 import { ArrowLeft, Upload } from 'lucide-react';
 import { showToast } from '@/components/toast';
 import FileUpload from '@/components/file-upload';
@@ -47,18 +49,35 @@ export default function NewStudentPage() {
   // "Other" on the mother-tongue list swaps the dropdown for a free text
   // field, since the intake list can never be exhaustive.
   const [customTongue, setCustomTongue] = useState(false);
-  // One key per mounted form: every submit attempt of the same filled form
-  // carries the SAME idempotency key, so a retry after a failed or lost
-  // response converges server-side on the first admission instead of
-  // creating a second student. A fresh key is issued on the next mount
-  // (returning to the form) — that is a genuinely new logical student.
+  /**
+   * Idempotency lifecycle (hybrid):
+   * - An uncertain outcome (offline / network drop / timeout / abort / 5xx)
+   *   keeps the SAME key, so an explicit retry converges server-side on the
+   *   first admission instead of creating a second student.
+   * - A confirmed success OR a terminal 4xx clears the key, so the next fill
+   *   generates a fresh CSPRNG UUID and is treated as a new logical intent.
+   */
   const idempotencyKeyRef = useRef<string | null>(null);
+  const submittingRef = useRef(false);
+
+  const newIdempotencyKey = (): string => {
+    if (typeof crypto !== 'undefined') {
+      if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      if (typeof crypto.getRandomValues === 'function') {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      }
+    }
+    // Fail closed rather than send a predictable key.
+    throw new Error('Secure random generator unavailable in this browser.');
+  };
+
   const getIdemKey = () => {
     if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current =
-        typeof crypto !== 'undefined' && 'randomUUID' in crypto
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      idempotencyKeyRef.current = newIdempotencyKey();
     }
     return idempotencyKeyRef.current;
   };
@@ -88,6 +107,10 @@ export default function NewStudentPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Synchronous lock: Enter in a text input submits the form directly and
+    // is NOT blocked by `disabled` on the button. Two rapid events must never
+    // both reach `api.createStudent`.
+    if (submittingRef.current) return;
     setFormErrors({});
     if (!form.name.trim()) { showToast('error', 'Student name is required'); return; }
     if (!form.groupId) {
@@ -95,7 +118,12 @@ export default function NewStudentPage() {
       showToast('error', 'Class assignment is required');
       return;
     }
+
+    submittingRef.current = true;
     setSaving(true);
+    // 'uncertain' keeps the idempotency key for a converging manual retry;
+    // 'success'/'terminal' rotate it so the next fill is a new intent.
+    let outcome: 'success' | 'terminal' | 'uncertain' = 'uncertain';
     try {
       // Read the scope at submit time so it is always the branch/year the
       // admin currently has selected.
@@ -122,14 +150,26 @@ export default function NewStudentPage() {
         idempotencyKey: getIdemKey(),
       });
       if (res.success) {
-        showToast('success', 'Student created');
-        // The attempt concluded — a next fill of this form must not claim
-        // the same logical student.
-        idempotencyKeyRef.current = null;
+        outcome = 'success';
+        const replayed = !!(res.data as any)?.replayed || !!(res.data as any)?.deduplicated;
+        showToast('success', replayed
+          ? 'Student already admitted — opened existing record'
+          : 'Student created');
         router.push(`/admin/students/${res.data.id}`);
+      } else {
+        outcome = 'terminal';
+        showToast('error', friendlyErrorMessage(new Error((res as any).message || 'Failed to create')));
       }
-    } catch (e: any) { showToast('error', e.message || 'Failed to create'); }
-    finally { setSaving(false); }
+    } catch (e) {
+      // Uncertain transport failures reuse the key; everything else is a
+      // definite answer (including 4xx) and starts a new intent next time.
+      outcome = e instanceof ApiError && e.isUncertain ? 'uncertain' : 'terminal';
+      showToast('error', friendlyErrorMessage(e));
+    } finally {
+      submittingRef.current = false;
+      setSaving(false);
+      if (outcome !== 'uncertain') idempotencyKeyRef.current = null;
+    }
   };
 
   return (
@@ -140,7 +180,7 @@ export default function NewStudentPage() {
 
       <h1 className="mb-8 text-xl font-light text-warm-cream">Add New Student</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} aria-busy={saving} className="space-y-6">
 
         {/* Photo */}
         <div>

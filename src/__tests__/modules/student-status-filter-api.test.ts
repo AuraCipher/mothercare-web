@@ -78,3 +78,47 @@ describe('api.getStudents — status filter is sent to the API', () => {
     expect(url).toContain('limit=20');
   });
 });
+
+describe('apiRequest transport safety', () => {
+  function setOnline(value: boolean | undefined) {
+    if (value === undefined) delete (navigator as any).onLine;
+    else Object.defineProperty(navigator, 'onLine', { configurable: true, value });
+  }
+
+  afterEach(() => setOnline(undefined));
+
+  it('fails fast offline on mutations without hitting the network', async () => {
+    setOnline(false);
+    const api = await loadApi();
+    await expect(api.createStudent({ name: 'Offline' } as any)).rejects.toMatchObject({ kind: 'offline' });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('still attempts reads while offline', async () => {
+    setOnline(false);
+    const api = await loadApi();
+    await expect(api.getStudents()).resolves.toMatchObject({ success: true });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps a timeout to a timeout error — never to "already exists"', async () => {
+    mockFetch.mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'TimeoutError' }));
+    const api = await loadApi();
+    await expect(api.getStudents()).rejects.toMatchObject({ kind: 'timeout' });
+  });
+
+  it('maps a 409 to a typed HTTP error carrying status and code', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({ success: false, code: 'P2002', message: 'That record already exists.' }),
+    });
+    const api = await loadApi();
+    await expect(api.createStudent({ name: 'Dup' } as any)).rejects.toMatchObject({
+      kind: 'http',
+      status: 409,
+      code: 'P2002',
+      message: 'That record already exists.',
+    });
+  });
+});
