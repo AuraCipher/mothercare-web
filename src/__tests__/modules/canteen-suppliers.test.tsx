@@ -5,13 +5,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../helpers/test-utils';
 import CanteenSuppliersPage from '../../app/admin/canteen/suppliers/page';
+import CanteenSupplierDetailPage from '../../app/admin/canteen/suppliers/[id]/page';
 
 const mockPush = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
+const mockParams = vi.hoisted(() => vi.fn(() => ({})));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, back: vi.fn(), replace: vi.fn() }),
-  useParams: () => ({}),
+  useParams: () => mockParams(),
   usePathname: () => '/admin/canteen/suppliers',
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -19,7 +21,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/toast', () => ({ showToast: mockShowToast }));
 
 vi.mock('lucide-react', () => ({
-  ChevronLeft: 'div', Plus: 'div', Truck: 'div',
+  ChevronLeft: 'div', Plus: 'div', Truck: 'div', Package: 'div', Wallet: 'div', RotateCcw: 'div',
 }));
 
 let lsStore: Record<string, string> = {};
@@ -285,5 +287,115 @@ describe('CanteenSuppliersPage — balance highlighting', () => {
     expect(await screen.findByText(supplier.name)).toBeInTheDocument();
     if (owed > 0) expect(screen.getByText(`Rs ${owed.toLocaleString('en-PK')}`)).toBeInTheDocument();
     if (owes > 0) expect(screen.getByText(`Rs ${owes.toLocaleString('en-PK')}`)).toBeInTheDocument();
+  });
+});
+
+describe('CanteenSupplierDetailPage — Return to Supplier', () => {
+  const detailProducts = [
+    { id: 'p1', name: 'Samosa', unitPrice: 30, unitsPerBox: 12, stockBoxes: 2, stockUnits: 0, isActive: true, category: { name: 'Snacks' } },
+    { id: 'p2', name: 'Juice', unitPrice: 50, unitsPerBox: null, stockBoxes: 0, stockUnits: 5, isActive: true, category: { name: 'Drinks' } },
+  ];
+  const detailData = {
+    supplier: { id: 'sup1', name: 'Fresh Foods Ltd', contactNumber: '0300-1111111', note: null, balanceOwedToSupplier: 600, balanceSupplierOwesUs: 0 },
+    stats: {
+      totalPurchased: 1000, totalReturns: 0, netPurchased: 1000, totalPaid: 400,
+      remainingOwed: 600, theyOweUs: 0, purchaseCount: 1, returnCount: 0, paymentCount: 1,
+    },
+    purchases: [], payments: [], returns: [],
+  };
+  const reasons = [{ id: 'r1', name: 'Damaged in transit' }, { id: 'r2', name: 'Wrong item' }];
+
+  type DetailOpts = { bodies?: string[]; pending?: boolean };
+  const ok = (data: unknown) => Promise.resolve({
+    ok: true, json: () => Promise.resolve({ success: true, data }),
+  } as Response);
+
+  function createDetailFetch(opts: DetailOpts = {}): typeof fetch {
+    return vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.body) opts.bodies?.push(init.body as string);
+      if (url.includes('/canteen/suppliers/') && url.includes('detail=true')) return ok(detailData);
+      if (url.includes('/canteen/products')) return ok(detailProducts);
+      if (url.includes('/canteen/return-reasons')) return ok(reasons);
+      if (url.includes('/canteen/supplier-returns') && init?.method === 'POST') {
+        if (opts.pending) return ok(new Promise(() => {}));
+        return ok({ id: 'ret-1' });
+      }
+      return ok([]);
+    }) as typeof fetch;
+  }
+
+  async function openReturnPanel(fetchImpl: typeof fetch = createDetailFetch()) {
+    global.fetch = fetchImpl;
+    mockParams.mockReturnValue({ id: 'sup1' });
+    render(<CanteenSupplierDetailPage />);
+    fireEvent.click(await screen.findByText('Return items'));
+    await screen.findByText('Return items to supplier');
+  }
+
+  function fillReturnLine(boxes: string, units: string) {
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'p1' } });
+    fireEvent.change(screen.getByText('Boxes').parentElement!.querySelector('input')!, { target: { value: boxes } });
+    fireEvent.change(screen.getByText('Extra units').parentElement!.querySelector('input')!, { target: { value: units } });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupLS();
+    mockParams.mockReturnValue({ id: 'sup1' });
+  });
+
+  it('computes boxes/units, cost and return total', async () => {
+    await openReturnPanel();
+    fillReturnLine('1', '2'); // 1 box (12 units) + 2 = 14 units
+    expect(await screen.findByText(/Available: 24 units/)).toBeInTheDocument();
+    expect(screen.getAllByText((_content, el) =>
+      el?.tagName === 'P' && (el.textContent || '').includes('for 14 units')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Rs 420').length).toBeGreaterThan(0); // Return total
+  });
+
+  it('warns inline and disables submit when returning more than available stock', async () => {
+    await openReturnPanel();
+    fillReturnLine('3', '0'); // 36 > 24 available
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.some((el) => el.textContent?.includes('Only 24 units in stock — cannot return 36'))).toBe(true);
+    expect(screen.getByText('Confirm Return')).toBeDisabled();
+  });
+
+  it('posts an existing reason id and full return payload', async () => {
+    const bodies: string[] = [];
+    await openReturnPanel(createDetailFetch({ bodies }));
+    fillReturnLine('1', '2');
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: 'r1' } });
+    fireEvent.click(screen.getByText('Confirm Return'));
+    await waitFor(() => expect(bodies.some((b) => b.includes('"reasonId":"r1"'))).toBe(true));
+    const body = JSON.parse(bodies.find((b) => b.includes('"reasonId"'))!);
+    expect(body.supplierId).toBe('sup1');
+    expect(body.items).toEqual([{ productId: 'p1', returnedBoxes: 1, returnedUnits: 2, unitCost: 30 }]);
+    expect(typeof body.idempotencyKey).toBe('string');
+    expect(body.idempotencyKey.length).toBeGreaterThan(0);
+  });
+
+  it('auto-creates a typed new reason via reasonName', async () => {
+    const bodies: string[] = [];
+    await openReturnPanel(createDetailFetch({ bodies }));
+    fillReturnLine('0', '2');
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: '__new__' } });
+    fireEvent.change(screen.getByPlaceholderText('e.g. Damaged in transit'), {
+      target: { value: 'Broken in transit' },
+    });
+    fireEvent.click(screen.getByText('Confirm Return'));
+    await waitFor(() => expect(bodies.some((b) => b.includes('"reasonName":"Broken in transit"'))).toBe(true));
+  });
+
+  it('blocks a second rapid Confirm Return while the first is in flight', async () => {
+    const bodies: string[] = [];
+    await openReturnPanel(createDetailFetch({ bodies, pending: true }));
+    fillReturnLine('0', '2');
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: 'r2' } });
+    const confirm = screen.getByText('Confirm Return');
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(bodies.length).toBe(1));
   });
 });

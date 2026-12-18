@@ -123,6 +123,36 @@ export type CanteenDailyDispatch = {
   items: CanteenDailyDispatchItem[];
 };
 
+export type CanteenReturnReason = {
+  id: string;
+  name: string;
+  isActive?: boolean;
+};
+
+export type CanteenSupplierReturnItem = {
+  id?: string;
+  productId: string;
+  returnedBoxes: number;
+  returnedUnits: number;
+  quantity: number;
+  unitCost: number | string;
+  lineTotal: number | string;
+  product?: { id: string; name: string } | null;
+};
+
+export type CanteenSupplierReturn = {
+  id: string;
+  supplierId: string;
+  reasonSnapshot: string;
+  reason?: CanteenReturnReason | null;
+  returnDate: string;
+  totalReturnAmount: number | string;
+  note?: string | null;
+  idempotencyKey?: string | null;
+  items: CanteenSupplierReturnItem[];
+  createdBy?: { id: string; name: string } | null;
+};
+
 export type CanteenDailySummaryItem = {
   productId: string;
   productName: string;

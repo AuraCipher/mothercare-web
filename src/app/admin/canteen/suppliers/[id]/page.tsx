@@ -1,10 +1,20 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ChevronLeft, Package, Plus, Truck, Wallet } from 'lucide-react';
+import { ChevronLeft, Package, Plus, RotateCcw, Truck, Wallet } from 'lucide-react';
 import { api } from '@/lib/api';
-import { formatCanteenDateTime, formatCanteenMoney, formatStockDisplay, unitsPerBoxOf } from '@/lib/canteen';
+import { ApiError } from '@/lib/api-error';
+import { friendlyErrorMessage } from '@/lib/errors';
+import {
+  formatCanteenDateTime,
+  formatCanteenMoney,
+  formatStockDisplay,
+  totalStockUnits,
+  unitsPerBoxOf,
+  type CanteenReturnReason,
+  type CanteenSupplierReturn,
+} from '@/lib/canteen';
 import { showToast } from '@/components/toast';
 
 const fieldClass =
@@ -109,6 +119,78 @@ function syncLineCosts(
   return next;
 }
 
+type ReturnLine = {
+  productId: string;
+  boxes: string;
+  units: string;
+  unitCost: string;
+  lineTotal: string;
+  /** Which money field the user last edited — kept stable when qty changes. */
+  costSource: 'unit' | 'total';
+};
+
+const emptyReturnLine = (): ReturnLine => ({
+  productId: '', boxes: '', units: '', unitCost: '', lineTotal: '', costSource: 'unit',
+});
+
+const asRestockLine = (line: ReturnLine): RestockLine => ({
+  productId: line.productId,
+  stockBoxes: line.boxes,
+  stockUnits: line.units,
+  unitCost: line.unitCost,
+  lineTotalPaid: line.lineTotal,
+});
+
+const asReturnLine = (line: RestockLine, costSource: 'unit' | 'total' = 'unit'): ReturnLine => ({
+  productId: line.productId,
+  boxes: line.stockBoxes,
+  units: line.stockUnits,
+  unitCost: line.unitCost,
+  lineTotal: line.lineTotalPaid,
+  costSource,
+});
+
+const syncReturnCosts = (
+  line: ReturnLine,
+  product: { unitsPerBox?: number | null } | undefined,
+  source: 'unit' | 'total' | 'qty',
+) => {
+  // Quantity edits must preserve whichever money field the user last set.
+  const effective: 'unit' | 'total' = source === 'qty' ? line.costSource : source;
+  return asReturnLine(syncLineCosts(asRestockLine(line), product, effective), effective);
+};
+
+function buildReturnItem(
+  line: ReturnLine,
+  product: { id: string; unitsPerBox?: number | null },
+) {
+  const quantity = parseRestockQuantity(product, line.boxes, line.units);
+  if (quantity == null) return null;
+
+  let unitCost: number;
+  let lineTotal: number;
+  if (line.lineTotal.trim() !== '') {
+    lineTotal = Number(line.lineTotal);
+    if (!Number.isFinite(lineTotal) || lineTotal < 0) return null;
+    unitCost = lineTotal / quantity;
+  } else if (line.unitCost.trim() !== '') {
+    unitCost = Number(line.unitCost);
+    if (!Number.isFinite(unitCost) || unitCost < 0) return null;
+    lineTotal = quantity * unitCost;
+  } else {
+    return null;
+  }
+
+  return {
+    productId: line.productId,
+    returnedBoxes: line.boxes.trim() === '' ? 0 : Number(line.boxes),
+    returnedUnits: line.units.trim() === '' ? 0 : Number(line.units),
+    quantity,
+    unitCost,
+    lineTotal: Math.round(lineTotal * 100) / 100,
+  };
+}
+
 type SupplierDetail = {
   supplier: {
     id: string;
@@ -120,10 +202,13 @@ type SupplierDetail = {
   };
   stats: {
     totalPurchased: number;
+    totalReturns: number;
+    netPurchased: number;
     totalPaid: number;
     remainingOwed: number;
     theyOweUs: number;
     purchaseCount: number;
+    returnCount: number;
     paymentCount: number;
   };
   purchases: Array<{
@@ -142,6 +227,7 @@ type SupplierDetail = {
     note?: string | null;
     createdBy?: { name: string } | null;
   }>;
+  returns: CanteenSupplierReturn[];
 };
 
 export default function CanteenSupplierDetailPage() {
@@ -151,8 +237,16 @@ export default function CanteenSupplierDetailPage() {
   const [detail, setDetail] = useState<SupplierDetail | null>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activePanel, setActivePanel] = useState<'orders' | 'payments' | 'restock' | 'pay'>('orders');
+  const [activePanel, setActivePanel] = useState<'orders' | 'payments' | 'returns' | 'restock' | 'pay'>('orders');
   const [restockLines, setRestockLines] = useState<RestockLine[]>([emptyRestockLine()]);
+  const [returnLines, setReturnLines] = useState<ReturnLine[]>([emptyReturnLine()]);
+  const [returnReasons, setReturnReasons] = useState<CanteenReturnReason[]>([]);
+  const [reasonId, setReasonId] = useState('');
+  const [newReason, setNewReason] = useState('');
+  const [returnNote, setReturnNote] = useState('');
+  const [returnSubmitting, setReturnSubmitting] = useState(false);
+  const returnSubmittingRef = useRef(false);
+  const returnIdemRef = useRef<string | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [payNote, setPayNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -162,10 +256,15 @@ export default function CanteenSupplierDetailPage() {
   const load = useCallback(() => {
     if (!id) return;
     setLoading(true);
-    Promise.all([api.getCanteenSupplierDetail(id), api.getCanteenProducts(false)])
-      .then(([d, p]) => {
+    Promise.all([
+      api.getCanteenSupplierDetail(id),
+      api.getCanteenProducts(false),
+      api.getCanteenReturnReasons(),
+    ])
+      .then(([d, p, reasons]) => {
         setDetail(d.data);
         setProducts(p.data || []);
+        setReturnReasons(reasons.data || []);
       })
       .catch((e) => showToast('error', e.message))
       .finally(() => setLoading(false));
@@ -243,6 +342,87 @@ export default function CanteenSupplierDetailPage() {
     }
   };
 
+  const newReturnIdempotencyKey = (): string => {
+    if (typeof crypto !== 'undefined') {
+      if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      if (typeof crypto.getRandomValues === 'function') {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      }
+    }
+    throw new Error('Secure random generator unavailable in this browser.');
+  };
+  const getReturnIdemKey = () => {
+    if (!returnIdemRef.current) returnIdemRef.current = newReturnIdempotencyKey();
+    return returnIdemRef.current;
+  };
+
+  const submitReturn = async () => {
+    if (returnSubmittingRef.current) return;
+
+    const items = parsedReturnLines
+      .filter((r) => r.built != null && !r.overStock)
+      .map((r) => ({
+        productId: r.built!.productId,
+        returnedBoxes: r.built!.returnedBoxes,
+        returnedUnits: r.built!.returnedUnits,
+        unitCost: r.built!.unitCost,
+      }));
+    if (!items.length) {
+      showToast('error', 'Select a product, quantity and cost for the return');
+      return;
+    }
+    if (returnOverStock) {
+      showToast('error', `Only ${returnOverStock.available} units in stock — cannot return ${returnOverStock.built!.quantity}`);
+      return;
+    }
+    const seen = new Set<string>();
+    for (const item of items) {
+      if (seen.has(item.productId)) {
+        showToast('error', 'Same product cannot appear twice — combine quantities');
+        return;
+      }
+      seen.add(item.productId);
+    }
+    if (!reasonId && !newReason.trim()) {
+      showToast('error', 'Select or enter a return reason');
+      return;
+    }
+
+    returnSubmittingRef.current = true;
+    setReturnSubmitting(true);
+    let outcome: 'success' | 'terminal' | 'uncertain' = 'uncertain';
+    try {
+      await api.createCanteenSupplierReturn({
+        supplierId: id,
+        items,
+        ...(reasonId === '__new__'
+          ? { reasonName: newReason.trim() }
+          : { reasonId: reasonId || undefined }),
+        note: returnNote.trim() || undefined,
+        idempotencyKey: getReturnIdemKey(),
+      });
+      outcome = 'success';
+      showToast('success', 'Return recorded');
+      setReturnLines([emptyReturnLine()]);
+      setReasonId('');
+      setNewReason('');
+      setReturnNote('');
+      load();
+      setActivePanel('returns');
+    } catch (e) {
+      outcome = e instanceof ApiError && e.isUncertain ? 'uncertain' : 'terminal';
+      showToast('error', friendlyErrorMessage(e));
+    } finally {
+      returnSubmittingRef.current = false;
+      setReturnSubmitting(false);
+      if (outcome !== 'uncertain') returnIdemRef.current = null;
+    }
+  };
+
   const recordPayment = async (amount?: number) => {
     const paid = amount ?? Number(payAmount);
     if (!paid || paid <= 0) {
@@ -276,7 +456,7 @@ export default function CanteenSupplierDetailPage() {
     return <main className="mx-auto max-w-5xl px-6 py-10"><p className="text-sm text-warm-muted">Supplier not found</p></main>;
   }
 
-  const { supplier, stats, purchases, payments } = detail;
+  const { supplier, stats, purchases, payments, returns } = detail;
   const owed = stats.remainingOwed;
   const activeProducts = products.filter((p) => p.isActive !== false);
   const productIds = new Set(activeProducts.map((p) => p.id));
@@ -291,6 +471,16 @@ export default function CanteenSupplierDetailPage() {
   const hasValidRestockLine = parsedRestockLines.some((r) => r.built != null);
 
   const orderGrandTotal = parsedRestockLines.reduce((sum, r) => sum + (r.built?.lineTotal ?? 0), 0);
+
+  const parsedReturnLines = returnLines.map((line) => {
+    const product = line.productId ? productMap.get(line.productId) : undefined;
+    const built = product ? buildReturnItem(line, product) : null;
+    const available = product ? totalStockUnits(product) : 0;
+    return { line, product, built, available, overStock: built != null && built.quantity > available };
+  });
+  const returnOverStock = parsedReturnLines.find((r) => r.overStock);
+  const returnGrandTotal = parsedReturnLines.reduce((sum, r) => sum + (r.built?.lineTotal ?? 0), 0);
+  const hasValidReturnLine = parsedReturnLines.some((r) => r.built != null && !r.overStock);
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
@@ -318,6 +508,9 @@ export default function CanteenSupplierDetailPage() {
           <button type="button" onClick={() => setActivePanel('restock')} className="inline-flex items-center gap-1.5 rounded-lg bg-warm-accent px-4 py-2 text-xs font-medium text-[#1a1614]">
             <Package size={14} /> New order
           </button>
+          <button type="button" onClick={() => setActivePanel('returns')} className="inline-flex items-center gap-1.5 rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-cream hover:border-warm-accent/50">
+            <RotateCcw size={14} /> Return items
+          </button>
           <button type="button" onClick={() => setActivePanel('pay')} className="inline-flex items-center gap-1.5 rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-cream hover:border-warm-accent/50">
             <Wallet size={14} /> Record payment
           </button>
@@ -340,6 +533,7 @@ export default function CanteenSupplierDetailPage() {
       <div className="mb-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Total purchased', value: formatCanteenMoney(stats.totalPurchased), sub: `${stats.purchaseCount} orders` },
+          { label: 'Total returned', value: formatCanteenMoney(stats.totalReturns), sub: `${stats.returnCount} returns` },
           { label: 'Total paid', value: formatCanteenMoney(stats.totalPaid), sub: `${stats.paymentCount} payments` },
           { label: 'We owe (remaining)', value: formatCanteenMoney(owed), warn: owed > 0 },
           { label: 'They owe us', value: formatCanteenMoney(stats.theyOweUs), warn: stats.theyOweUs > 0 },
@@ -355,6 +549,7 @@ export default function CanteenSupplierDetailPage() {
       <div className="mb-4 flex gap-2 border-b border-warm-card-border overflow-x-auto">
         {([
           ['orders', `Orders (${stats.purchaseCount})`],
+          ['returns', `Returns (${stats.returnCount})`],
           ['payments', `Payments (${stats.paymentCount})`],
           ['restock', 'New order'],
           ['pay', 'Pay'],
@@ -395,6 +590,37 @@ export default function CanteenSupplierDetailPage() {
                     </td>
                     <td className="p-3 text-warm-muted">{p.createdBy?.name || '—'}</td>
                     <td className="p-3 text-right font-medium text-warm-cream">{formatCanteenMoney(p.totalCost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
+
+      {activePanel === 'returns' && (
+        <section className="rounded-xl border border-warm-card-border overflow-hidden">
+          {returns.length === 0 ? (
+            <p className="p-6 text-sm text-warm-muted">No returns recorded yet.</p>
+          ) : (
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted">
+                  <th className="p-3">Date</th>
+                  <th className="p-3">Reason</th>
+                  <th className="p-3">Items</th>
+                  <th className="p-3 text-right">Return amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {returns.map((r) => (
+                  <tr key={r.id} className="border-b border-warm-card-border/50">
+                    <td className="p-3 text-warm-cream whitespace-nowrap">{formatCanteenDateTime(r.returnDate)}</td>
+                    <td className="p-3 text-warm-muted">{r.reasonSnapshot || r.reason?.name || '—'}</td>
+                    <td className="p-3 text-warm-muted">
+                      {(r.items || []).map((i) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', ')}
+                    </td>
+                    <td className="p-3 text-right font-medium text-amber-400">{formatCanteenMoney(r.totalReturnAmount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -588,6 +814,154 @@ export default function CanteenSupplierDetailPage() {
           )}
           <button type="button" disabled={submitting || !hasValidRestockLine || activeProducts.length === 0} onClick={submitRestock} className="w-full rounded-lg bg-warm-accent py-2.5 text-xs font-medium text-[#1a1614] disabled:opacity-50">
             {submitting ? 'Saving…' : 'Save order'}
+          </button>
+        </section>
+      )}
+
+      {activePanel === 'returns' && (
+        <section className="rounded-xl border border-warm-card-border bg-warm-card p-5 space-y-4 max-w-2xl">
+          <div>
+            <h2 className="text-sm font-medium text-warm-cream">Return items to supplier</h2>
+            <p className="mt-1 text-[11px] text-warm-muted">
+              Returned units are removed from stock once and reduce what you owe this supplier.
+            </p>
+          </div>
+
+          {returnOverStock?.built && (
+            <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              Only {returnOverStock.available} units in stock — cannot return {returnOverStock.built.quantity}
+            </div>
+          )}
+
+          {parsedReturnLines.map(({ line, product, built, available, overStock }, i) => {
+            const patchLine = (patch: Partial<ReturnLine>, syncSource?: 'unit' | 'total' | 'qty') => {
+              const next = [...returnLines];
+              let updated = { ...next[i], ...patch };
+              if (syncSource) updated = syncReturnCosts(updated, productMap.get(updated.productId), syncSource);
+              next[i] = updated;
+              setReturnLines(next);
+            };
+            const boxed = product && unitsPerBoxOf(product.unitsPerBox) > 1;
+
+            return (
+              <div key={i} className="rounded-lg border border-warm-card-border/60 bg-[#1a1614]/40 p-3 space-y-2">
+                <select
+                  value={line.productId}
+                  onChange={(e) => {
+                    const selected = productMap.get(e.target.value);
+                    const next = [...returnLines];
+                    let added: ReturnLine = {
+                      ...emptyReturnLine(),
+                      productId: e.target.value,
+                      unitCost: selected ? String(selected.unitPrice) : '',
+                    };
+                    added = syncReturnCosts(added, selected, 'unit');
+                    next[i] = added;
+                    setReturnLines(next);
+                  }}
+                  className={fieldClass}
+                >
+                  <option value="" disabled className="bg-[#1a1614] text-warm-muted">Select product…</option>
+                  {activeProducts.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-[#1a1614]">
+                      {p.name} — {totalStockUnits(p)} units available
+                    </option>
+                  ))}
+                </select>
+
+                {product && boxed ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Boxes</label>
+                      <input value={line.boxes} onChange={(e) => patchLine({ boxes: e.target.value }, 'qty')}
+                        placeholder="0" type="number" min="0" step="1" className={fieldClass} />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Extra units</label>
+                      <input value={line.units} onChange={(e) => patchLine({ units: e.target.value }, 'qty')}
+                        placeholder="0" type="number" min="0" step="1" className={fieldClass} />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Units</label>
+                    <input value={line.units} onChange={(e) => patchLine({ units: e.target.value }, 'qty')}
+                      placeholder="Quantity" type="number" min="0" step="1" className={fieldClass} />
+                  </div>
+                )}
+
+                {product && (
+                  <p className="text-[10px] text-warm-muted">
+                    Available: {available} units
+                    {boxed ? ` · 1 box = ${unitsPerBoxOf(product.unitsPerBox)} units` : ''}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Cost per unit (PKR)</label>
+                    <input value={line.unitCost} onChange={(e) => patchLine({ unitCost: e.target.value }, 'unit')}
+                      placeholder="Unit cost" type="number" min="0" step="0.01" className={fieldClass} />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Total paid (PKR)</label>
+                    <input value={line.lineTotal} onChange={(e) => patchLine({ lineTotal: e.target.value }, 'total')}
+                      placeholder="Return amount" type="number" min="0" step="0.01" className={fieldClass} />
+                  </div>
+                </div>
+
+                {built && !overStock && (
+                  <p className="text-[11px] text-warm-cream">
+                    {formatCanteenMoney(built.lineTotal)} for {built.quantity} units @ {formatCanteenMoney(built.unitCost)}/unit
+                  </p>
+                )}
+                {overStock && built && (
+                  <p role="alert" className="text-[11px] text-red-400">
+                    Only {available} units in stock — cannot return {built.quantity}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+
+          <button type="button" onClick={() => setReturnLines([...returnLines, emptyReturnLine()])} className="text-xs text-warm-accent inline-flex items-center gap-1">
+            <Plus size={12} /> Add line
+          </button>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Reason</label>
+              <select value={reasonId} onChange={(e) => setReasonId(e.target.value)} className={fieldClass}>
+                <option value="">Select reason…</option>
+                {returnReasons.map((r) => (
+                  <option key={r.id} value={r.id} className="bg-[#1a1614]">{r.name}</option>
+                ))}
+                <option value="__new__" className="bg-[#1a1614]">Type a new reason…</option>
+              </select>
+            </div>
+            {reasonId === '__new__' && (
+              <div>
+                <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">New reason</label>
+                <input value={newReason} onChange={(e) => setNewReason(e.target.value)}
+                  placeholder="e.g. Damaged in transit" className={fieldClass} />
+              </div>
+            )}
+          </div>
+          <input value={returnNote} onChange={(e) => setReturnNote(e.target.value)}
+            placeholder="Note (optional)" className={fieldClass} />
+
+          {returnGrandTotal > 0 && (
+            <div className="flex items-center justify-between rounded-lg border border-warm-accent/30 bg-warm-accent/5 px-4 py-3">
+              <span className="text-xs text-warm-muted">Return total</span>
+              <span className="text-base font-medium text-warm-cream">{formatCanteenMoney(returnGrandTotal)}</span>
+            </div>
+          )}
+
+          <button type="button"
+            disabled={returnSubmitting || !hasValidReturnLine || !!returnOverStock || (!reasonId && !newReason.trim())}
+            onClick={submitReturn}
+            className="w-full rounded-lg bg-warm-accent py-2.5 text-xs font-medium text-[#1a1614] disabled:opacity-50">
+            {returnSubmitting ? 'Saving…' : 'Confirm Return'}
           </button>
         </section>
       )}

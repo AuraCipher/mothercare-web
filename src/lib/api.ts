@@ -955,6 +955,26 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  getCanteenReturnReasons: () =>
+    apiRequest<ApiJsonResult<any[]>>(`/admin/canteen/return-reasons${canteenQuery()}`),
+
+  createCanteenReturnReason: (name: string) =>
+    apiRequest(`/admin/canteen/return-reasons${canteenQuery()}`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+
+  getCanteenSupplierReturns: (supplierId: string) =>
+    apiRequest<ApiJsonResult<any[]>>(
+      `/admin/canteen/suppliers/${supplierId}/returns${canteenQuery()}`,
+    ),
+
+  createCanteenSupplierReturn: (data: Record<string, unknown>) =>
+    apiRequest(`/admin/canteen/supplier-returns${canteenQuery()}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   createCanteenProduct: (data: Record<string, unknown>) =>
     apiRequest(`/admin/canteen/products${canteenQuery()}`, {
       method: 'POST',
