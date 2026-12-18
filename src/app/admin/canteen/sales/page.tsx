@@ -128,6 +128,8 @@ function CanteenSalesContent() {
     [cart],
   );
   const totalUnits = useMemo(() => cart.reduce((sum, l) => sum + soldOf(l), 0), [cart]);
+  // Money is always rounded to paise so the three split fields stay balanced.
+  const money = (n: number) => Math.round((Number.isFinite(n) ? n : 0) * 100) / 100;
   const hasSold = cart.some((l) => soldOf(l) > 0);
   const settlementLines = useMemo(() => cart.filter((l) => soldOf(l) > 0), [cart]);
 
@@ -155,6 +157,48 @@ function CanteenSalesContent() {
   const creditInvalid = creditNum > 0
     && !presetAccount
     && !creditLinesAreValid(creditLines, creditNum);
+
+  /**
+   * Products total is fixed. Editing one settlement field rebalances the
+   * others instead of letting the sum drift above the sold-goods total:
+   * - normal sale: cash is the buffer (cash = total - credit - loss)
+   * - preset account: cash is pinned to 0, credit is the buffer.
+   */
+  const changeSettlement = (field: 'cash' | 'credit' | 'loss', raw: string) => {
+    const requested = money(Number(raw));
+    const productsTotal = money(total);
+
+    if (presetAccount) {
+      if (field === 'cash') return; // preset account is credit-only
+      if (field === 'credit') {
+        const credit = Math.min(requested, productsTotal);
+        setCreditAmount(String(credit));
+        setLossAmount(String(money(productsTotal - credit)));
+      } else {
+        const loss = Math.min(requested, productsTotal);
+        setLossAmount(String(loss));
+        setCreditAmount(String(money(productsTotal - loss)));
+      }
+      setCashAmount('0');
+      return;
+    }
+
+    if (field === 'cash') {
+      const cash = Math.min(requested, productsTotal);
+      setCashAmount(String(cash));
+      setCreditAmount(String(money(Math.max(0, productsTotal - cash - lossNum))));
+      return;
+    }
+    if (field === 'credit') {
+      const credit = Math.min(requested, money(Math.max(0, productsTotal - lossNum)));
+      setCreditAmount(String(credit));
+      setCashAmount(String(money(Math.max(0, productsTotal - credit - lossNum))));
+      return;
+    }
+    const loss = Math.min(requested, money(Math.max(0, productsTotal - creditNum)));
+    setLossAmount(String(loss));
+    setCashAmount(String(money(Math.max(0, productsTotal - creditNum - loss))));
+  };
 
   const addToCart = (product: CanteenProduct) => {
     if (totalStockUnits(product) <= 0) {
@@ -442,17 +486,17 @@ function CanteenSalesContent() {
                 <div>
                   <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Total cash (PKR)</label>
                   <input type="number" min="0" step="0.01" value={cashAmount}
-                    onChange={(e) => setCashAmount(e.target.value)} placeholder="0" className={fieldClass} />
+                    onChange={(e) => changeSettlement('cash', e.target.value)} placeholder="0" className={fieldClass} />
                 </div>
                 <div>
                   <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Total credit (PKR)</label>
                   <input type="number" min="0" step="0.01" value={creditAmount}
-                    onChange={(e) => setCreditAmount(e.target.value)} placeholder="0" className={fieldClass} />
+                    onChange={(e) => changeSettlement('credit', e.target.value)} placeholder="0" className={fieldClass} />
                 </div>
                 <div>
                   <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Total loss (PKR)</label>
                   <input type="number" min="0" step="0.01" value={lossAmount}
-                    onChange={(e) => setLossAmount(e.target.value)} placeholder="0" className={fieldClass} />
+                    onChange={(e) => changeSettlement('loss', e.target.value)} placeholder="0" className={fieldClass} />
                 </div>
               </div>
 

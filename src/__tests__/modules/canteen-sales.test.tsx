@@ -191,6 +191,9 @@ describe('CanteenSalesPage — Step 1 Sent vs. Returned', () => {
 });
 
 describe('CanteenSalesPage — Step 2 settlement', () => {
+  const inputFor = (label: string) =>
+    screen.getByText(label).parentElement!.querySelector('input') as HTMLInputElement;
+
   it('carries sold units forward with no Add products button', async () => {
     render(<CanteenSalesPage />);
     await goToSettlement(3);
@@ -210,14 +213,35 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     expect(loss.value).toBe('0');
   });
 
-  it('warns and disables confirm when cash + credit + loss is unbalanced', async () => {
+  it('reduces cash automatically when loss is added', async () => {
     render(<CanteenSalesPage />);
     await goToSettlement(3);
-    const lossLabel = screen.getByText('Total loss (PKR)');
-    const loss = lossLabel.parentElement!.querySelector('input') as HTMLInputElement;
-    fireEvent.change(loss, { target: { value: '10' } });
-    expect(await screen.findByText(/Cash \+ credit \+ loss must equal products total/)).toBeInTheDocument();
+    fireEvent.change(inputFor('Total loss (PKR)'), { target: { value: '10' } });
+    await waitFor(() => expect(inputFor('Total cash (PKR)').value).toBe('80'));
+    expect(inputFor('Total credit (PKR)').value).toBe('0');
+    expect(screen.queryByText(/Cash \+ credit \+ loss must equal products total/)).not.toBeInTheDocument();
+    expect(screen.getByText("Confirm today's sales")).not.toBeDisabled();
+  });
+
+  it('reduces cash automatically when credit is added', async () => {
+    render(<CanteenSalesPage />);
+    await goToSettlement(3);
+    fireEvent.change(inputFor('Total credit (PKR)'), { target: { value: '30' } });
+    await waitFor(() => expect(inputFor('Total cash (PKR)').value).toBe('60'));
+    expect(inputFor('Total loss (PKR)').value).toBe('0');
+    expect(screen.queryByText(/Cash \+ credit \+ loss must equal products total/)).not.toBeInTheDocument();
+    // Confirm stays disabled until credit is allocated, not because totals drifted.
     expect(screen.getByText("Confirm today's sales")).toBeDisabled();
+  });
+
+  it('clamps an over-large split field instead of exceeding products total', async () => {
+    render(<CanteenSalesPage />);
+    await goToSettlement(3);
+    fireEvent.change(inputFor('Total credit (PKR)'), { target: { value: '200' } });
+    await waitFor(() => expect(inputFor('Total credit (PKR)').value).toBe('90'));
+    expect(inputFor('Total cash (PKR)').value).toBe('0');
+    expect(screen.queryByText(/Cash \+ credit \+ loss must equal products total/)).not.toBeInTheDocument();
+    expect(screen.getByText("Confirm today's sales")).toBeDisabled(); // credit still unallocated
   });
 
   it('posts the full settlement payload including sent/returned/sold and loss', async () => {
@@ -248,10 +272,15 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     global.fetch = createSalesFetch({ captured, account: { id: 'acc1', displayName: 'Ahmed Khan' } });
     render(<CanteenSalesPage />);
     await goToSettlement(3);
-    const cashLabel = screen.getByText('Total cash (PKR)');
-    expect((cashLabel.parentElement!.querySelector('input') as HTMLInputElement).value).toBe('0');
+    expect(inputFor('Total cash (PKR)').value).toBe('0');
+    fireEvent.change(inputFor('Total loss (PKR)'), { target: { value: '25' } });
+    await waitFor(() => expect(inputFor('Total credit (PKR)').value).toBe('65'));
+    expect(inputFor('Total cash (PKR)').value).toBe('0');
     fireEvent.click(screen.getByText("Confirm today's sales"));
     await waitFor(() => expect(captured.bodies.some((b) => b.includes('"accountId":"acc1"'))).toBe(true));
+    const body = captured.bodies.map((b) => JSON.parse(b)).find((b) => b.idempotencyKey)!;
+    expect(body.creditAmount).toBe(65);
+    expect(body.lossAmount).toBe(25);
   });
 
   it('sends creditAllocations for an ad-hoc credit settlement', async () => {
