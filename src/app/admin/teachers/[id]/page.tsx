@@ -20,6 +20,7 @@ import { TeacherPermissionsPanel } from '@/components/admin/teacher-permissions-
 import config from '@/config';
 import { safeErrorMessage } from '@/lib/errors';
 import CredentialDrawer, { CredentialDrawerButton, CredentialDrawerPerson } from '@/components/credential-drawer';
+import PostCreateCard, { usePostCreateFlag } from '@/components/post-create-card';
 
 interface TeacherDetail {
   id: string;
@@ -66,6 +67,7 @@ export default function TeacherDetailPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  const { open: createdOpen, close: closeCreated } = usePostCreateFlag(router);
 
   const [data, setData] = useState<TeacherDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -429,6 +431,14 @@ export default function TeacherDetailPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
+      <PostCreateCard
+        open={createdOpen}
+        title="Teacher Created"
+        subtitle={data?.user?.name || id}
+        createButtonLabel="New Teacher"
+        onCreateNew={() => router.push('/admin/teachers?create=1')}
+        onClose={closeCreated}
+      />
       {/* Back */}
       <button onClick={() => router.push('/admin/teachers')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream transition-colors">
         <ArrowLeft size={13} /> Back to Teachers

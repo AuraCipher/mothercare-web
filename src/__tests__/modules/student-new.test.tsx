@@ -131,7 +131,7 @@ describe('NewStudentPage — validation', () => {
     fireEvent.change(classSelect, { target: { value: 'g-1' } });
     fireEvent.click(screen.getByText('Create Student'));
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1');
+      expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1?created=1');
     });
   });
 
@@ -219,7 +219,7 @@ describe('NewStudentPage — idempotency key', () => {
     fireEvent.submit(form);
     await waitFor(() => expect(mockCreateStudent).toHaveBeenCalledTimes(1));
     resolveCreate({ success: true, data: { id: 's-1' } });
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1?created=1'));
   });
 
   it('announces a backend replay instead of claiming a new student was created', async () => {
@@ -236,7 +236,7 @@ describe('NewStudentPage — idempotency key', () => {
     mockCreateStudent.mockResolvedValue({ success: true, data: { id: 's-1' } });
     const view = render(<NewStudentPage />);
     await fillAndSubmit();
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1?created=1'));
 
     // Rapid Enter presses after the 201/200 response (during the route
     // transition) must NOT fire another POST.
@@ -258,7 +258,7 @@ describe('NewStudentPage — idempotency key', () => {
       .mockResolvedValueOnce({ success: true, data: { id: 's-2' } });
     const firstView = render(<NewStudentPage />);
     await fillAndSubmit();
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/students/s-1?created=1'));
     firstView.unmount();
     render(<NewStudentPage />);
     await fillAndSubmit();

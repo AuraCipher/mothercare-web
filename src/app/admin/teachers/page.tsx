@@ -103,6 +103,17 @@ export default function TeachersPage() {
 
   useEffect(() => { loadTeachers(); loadInactiveCount(); }, []);
 
+  // "New Teacher" from the post-create card lands here with ?create=1.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('create') !== '1') return;
+    setShowCreate(true);
+    params.delete('create');
+    const query = params.toString();
+    router.replace(`${window.location.pathname}${query ? `?${query}` : ''}`);
+  }, [router]);
+
   const loadInactiveCount = () => {
     api.getTeachers({ status: 'inactive', limit: 1 }).then(d => {
       if (d.success) setInactiveCount(d.meta?.total ?? 0);
@@ -164,7 +175,7 @@ export default function TeachersPage() {
         return;
       }
       const tempPassword = 'tmp_' + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
-      await api.createTeacher({
+      const res = await api.createTeacher({
         name: cf.name.trim(),
         email: cf.email.trim() || undefined,
         username: cf.username.trim(),
@@ -190,7 +201,9 @@ export default function TeachersPage() {
       setShowCreate(false);
       resetCreateForm();
       showToast('success', 'Teacher profile created');
-      loadTeachers();
+      const newId = (res as any)?.data?.id;
+      if (newId) router.push(`/admin/teachers/${newId}?created=1`);
+      else loadTeachers();
     } catch (e: any) {
       const msg = e.message || '';
       // Show friendly messages for known errors

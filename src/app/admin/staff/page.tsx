@@ -128,6 +128,17 @@ export default function StaffPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  // "New Staff" from the post-create card lands here with ?create=1.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('create') !== '1') return;
+    setShowCreate(true);
+    params.delete('create');
+    const query = params.toString();
+    router.replace(`${window.location.pathname}${query ? `?${query}` : ''}`);
+  }, [router]);
+
   const resetCreate = () => {
     setCf(emptyCreateForm());
     setCreatePhotoId(null);
@@ -169,7 +180,7 @@ export default function StaffPage() {
     }
     setCreating(true);
     try {
-      await api.createStaffMember({
+      const res = await api.createStaffMember({
         name: cf.name.trim(),
         username: cf.username.trim(),
         email: cf.email.trim() || undefined,
@@ -196,7 +207,9 @@ export default function StaffPage() {
       setShowCreate(false);
       resetCreate();
       showToast('success', 'Staff member created');
-      load();
+      const newId = (res as any)?.data?.userId;
+      if (newId) router.push(`/admin/staff/${newId}?created=1`);
+      else load();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Failed to create staff';
       setCreateError(msg);

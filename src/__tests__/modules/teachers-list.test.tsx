@@ -1,16 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '../helpers/test-utils';
+import { render, screen, waitFor } from '../helpers/test-utils';
 import userEvent from '@testing-library/user-event';
 
 const mockGetTeachers = vi.hoisted(() => vi.fn());
 const mockGetUsers = vi.hoisted(() => vi.fn());
 const mockCreateTeacher = vi.hoisted(() => vi.fn());
+const mockPush = vi.hoisted(() => vi.fn());
 const mockUpdateTeacher = vi.hoisted(() => vi.fn());
 const mockDeactivateTeacher = vi.hoisted(() => vi.fn());
 const mockReactivateTeacher = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: mockPush, replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/admin/teachers',
 }));
 
@@ -183,6 +184,18 @@ describe('TeachersPage — create modal', () => {
     expect(screen.getByText('Severe Disease')).toBeInTheDocument();
     expect(screen.getByText('Experience')).toBeInTheDocument();
     expect(screen.getByText('Bio')).toBeInTheDocument();
+  });
+
+  it('redirects to the new teacher detail with ?created=1', async () => {
+    localStorage.setItem('activeBranchId', 'b-1');
+    mockCreateTeacher.mockResolvedValue({ success: true, data: { id: 'tp-new' } });
+    render(<TeachersPage />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('Add Teacher'));
+    await user.type(screen.getByPlaceholderText('e.g. Ms. Fatima'), 'New Teacher');
+    await user.type(screen.getByPlaceholderText('e.g. fatima_teacher'), 'new_teacher');
+    await user.click(screen.getByText('Create Teacher'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/teachers/tp-new?created=1'));
   });
 });
 

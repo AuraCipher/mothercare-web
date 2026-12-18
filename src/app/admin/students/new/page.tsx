@@ -165,7 +165,7 @@ export default function NewStudentPage() {
         showToast('success', replayed
           ? 'Student already admitted — opened existing record'
           : 'Student created');
-        router.push(`/admin/students/${res.data.id}`);
+        router.push(`/admin/students/${res.data.id}?created=1`);
       } else {
         outcome = 'terminal';
         showToast('error', friendlyErrorMessage(new Error((res as any).message || 'Failed to create')));

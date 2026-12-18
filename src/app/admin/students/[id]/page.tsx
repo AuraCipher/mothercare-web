@@ -16,12 +16,14 @@ import ConfirmModal from '@/components/confirm-modal';
 import config from '@/config';
 import { safeErrorMessage } from '@/lib/errors';
 import CredentialDrawer, { CredentialDrawerButton, CredentialDrawerPerson } from '@/components/credential-drawer';
+import PostCreateCard, { usePostCreateFlag } from '@/components/post-create-card';
 import { formatClassLabel, pickParentWhatsapp } from '@/lib/whatsappCredential';
 
 export default function StudentDetailPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  const { open: createdOpen, close: closeCreated } = usePostCreateFlag(router);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -249,6 +251,14 @@ export default function StudentDetailPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
+      <PostCreateCard
+        open={createdOpen}
+        title="Student Created"
+        subtitle={data?.name || id}
+        createButtonLabel="New Student"
+        onCreateNew={() => router.push('/admin/students/new')}
+        onClose={closeCreated}
+      />
       <button onClick={() => router.push('/admin/students')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream"><ArrowLeft size={13} /> Back to Students</button>
 
       {/* ── Header ── */}

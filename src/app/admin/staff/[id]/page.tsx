@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { api, scopeQuery } from '@/lib/api';
 import CredentialDrawer, { CredentialDrawerButton, CredentialDrawerPerson } from '@/components/credential-drawer';
+import PostCreateCard, { usePostCreateFlag } from '@/components/post-create-card';
 import config from '@/config';
 import { showToast } from '@/components/toast';
 import ConfirmModal from '@/components/confirm-modal';
@@ -153,6 +154,7 @@ export default function StaffDetailPage() {
   const router = useRouter();
   const params = useParams();
   const userId = params.id as string;
+  const { open: createdOpen, close: closeCreated } = usePostCreateFlag(router);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const [data, setData] = useState<StaffDetail | null>(null);
@@ -374,6 +376,14 @@ export default function StaffDetailPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
+      <PostCreateCard
+        open={createdOpen}
+        title="Staff Member Created"
+        subtitle={data?.name || userId}
+        createButtonLabel="New Staff"
+        onCreateNew={() => router.push('/admin/staff?create=1')}
+        onClose={closeCreated}
+      />
       <button type="button" onClick={() => router.push('/admin/staff')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream">
         <ArrowLeft size={14} /> Back to Staff
       </button>
