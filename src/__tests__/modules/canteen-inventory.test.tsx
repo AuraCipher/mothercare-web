@@ -71,6 +71,17 @@ describe('CanteenInventoryPage — print & download', () => {
     expect(mockPrint).toHaveBeenCalledTimes(1);
   });
 
+  it('uses a minimal centered print header without extra meta lines', async () => {
+    await rendered();
+    expect(screen.getByText('Mother Care School')).toBeInTheDocument();
+    expect(screen.getByText('Available Stock List')).toBeInTheDocument();
+    expect(screen.queryByText(/Printed:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Scope:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Displayed items:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Units/Box' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Unit Price/ })).not.toBeInTheDocument();
+  });
+
   it('downloads a UTF-8 CSV with stock rows and a totals row', async () => {
     await rendered();
     fireEvent.click(screen.getByText('Download CSV'));

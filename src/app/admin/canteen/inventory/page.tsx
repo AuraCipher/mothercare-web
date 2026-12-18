@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { Boxes, ChevronLeft, Download, Printer } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
-  formatCanteenDateTime,
   formatCanteenMoney,
   formatStockDisplay,
   totalStockUnits,
@@ -32,7 +31,6 @@ export default function CanteenInventoryPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<StockFilter>('all');
   const [scope, setScope] = useState<ReportScope>('available');
-  const [branchName, setBranchName] = useState('');
   const [editing, setEditing] = useState<CanteenProduct | null>(null);
   const [stockBoxes, setStockBoxes] = useState('');
   const [stockUnits, setStockUnits] = useState('');
@@ -48,14 +46,6 @@ export default function CanteenInventoryPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    const branchId = localStorage.getItem('activeBranchId');
-    if (!branchId) return;
-    api.getBranch(branchId)
-      .then((r) => setBranchName(r.data?.name || ''))
-      .catch(() => setBranchName(''));
-  }, []);
 
   useEffect(() => {
     const refresh = () => load();
@@ -110,9 +100,6 @@ export default function CanteenInventoryPage() {
     totalUnits: acc.totalUnits + totalStockUnits(p),
     value: acc.value + stockValue(p),
   }), { boxes: 0, units: 0, totalUnits: 0, value: 0 }), [reportRows]);
-
-  const scopeLabel = scope === 'available' ? 'Available stock only' : 'All active items';
-  const printedAt = formatCanteenDateTime(new Date());
 
   const openStockEdit = (p: CanteenProduct) => {
     setEditing(p);
@@ -204,16 +191,10 @@ export default function CanteenInventoryPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10 print:max-w-none print:px-0 print:py-0">
-      {/* Print-only report header */}
-      <div className="mb-6 hidden border-b-2 border-[#111] pb-4 text-[#111] print:block">
-        <h1 className="text-lg font-bold uppercase tracking-wide">Canteen Available Stock List</h1>
-        <div className="mt-2 flex flex-wrap gap-x-8 text-xs">
-          <span>Branch: <strong>{branchName || '—'}</strong></span>
-          <span>Printed: {printedAt}</span>
-          <span>Scope: {scopeLabel}</span>
-          <span>Items: {reportRows.length}</span>
-          <span>Total units: {reportTotals.totalUnits}</span>
-        </div>
+      {/* Print-only report header: school + document title only. */}
+      <div className="mb-5 hidden text-center text-[#111] print:block">
+        <h1 className="text-[15pt] font-bold uppercase tracking-[0.08em]">Mother Care School</h1>
+        <p className="mt-1 text-[10pt] uppercase tracking-[0.25em]">Available Stock List</p>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -274,21 +255,19 @@ export default function CanteenInventoryPage() {
           {filter === 'all' ? 'No active products. Add products from the Products page.' : 'Nothing in this filter.'}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-warm-card-border print:overflow-visible print:rounded-none print:border-[#999]">
-          <table className="w-full text-xs print:w-full print:text-[#111]">
+        <div className="overflow-x-auto rounded-xl border border-warm-card-border print:overflow-visible print:rounded-none print:border-none">
+          <table className="w-full text-xs print:w-full print:table-fixed print:border-collapse print:text-[9pt] print:text-[#111]">
             <thead>
-              <tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted print:border-[#111] print:bg-transparent print:text-[#111]">
-                <th className="p-3">#</th>
-                <th className="p-3">Product Name</th>
-                <th className="p-3">Category</th>
-                <th className="p-3 text-right">Boxes</th>
-                <th className="p-3 text-right">Loose Units</th>
-                <th className="p-3 text-right">Units/Box</th>
-                <th className="p-3 text-right">Total Available Units</th>
-                <th className="p-3 text-right">Unit Price (PKR)</th>
-                <th className="p-3 text-right">Stock Value (PKR)</th>
-                <th className="p-3 print:hidden">Status</th>
-                <th className="p-3 print:hidden" />
+              <tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted print:border-b print:border-[#111] print:bg-transparent print:text-[#111]">
+                <th className="px-3 py-2.5 print:w-[5%] print:px-1.5 print:py-1">#</th>
+                <th className="px-3 py-2.5 print:w-[27%] print:px-1.5 print:py-1">Product</th>
+                <th className="px-3 py-2.5 print:w-[16%] print:px-1.5 print:py-1">Category</th>
+                <th className="px-3 py-2.5 print:w-[9%] print:px-1.5 print:py-1 text-right">Boxes</th>
+                <th className="px-3 py-2.5 print:w-[10%] print:px-1.5 print:py-1 text-right">Loose</th>
+                <th className="px-3 py-2.5 print:w-[13%] print:px-1.5 print:py-1 text-right">Total Units</th>
+                <th className="px-3 py-2.5 print:w-[20%] print:px-1.5 print:py-1 text-right">Stock Value</th>
+                <th className="px-3 py-2.5 print:px-1.5 print:py-1 print:hidden">Status</th>
+                <th className="px-3 py-2.5 print:px-1.5 print:py-1 print:hidden" />
               </tr>
             </thead>
             <tbody>
@@ -297,17 +276,15 @@ export default function CanteenInventoryPage() {
                 const out = total <= 0;
                 const low = !out && total <= p.lowStockThreshold;
                 return (
-                  <tr key={p.id} className={`border-b border-warm-card-border/50 print:border-[#ddd] ${low || out ? 'bg-red-500/5 print:bg-transparent' : ''}`}>
-                    <td className="p-3 text-warm-muted print:text-[#111]">{index + 1}</td>
-                    <td className="p-3 text-warm-cream print:text-[#111]">{p.name}</td>
-                    <td className="p-3 text-warm-muted print:text-[#111]">{p.category?.name || '—'}</td>
-                    <td className="p-3 text-right tabular-nums">{p.stockBoxes}</td>
-                    <td className="p-3 text-right tabular-nums">{p.stockUnits}</td>
-                    <td className="p-3 text-right tabular-nums">{p.unitsPerBox ?? '—'}</td>
-                    <td className="p-3 text-right font-medium tabular-nums text-warm-cream print:text-[#111]">{total}</td>
-                    <td className="p-3 text-right tabular-nums">{formatCanteenMoney(p.unitPrice)}</td>
-                    <td className="p-3 text-right tabular-nums">{formatCanteenMoney(stockValue(p))}</td>
-                    <td className="p-3 print:hidden">
+                  <tr key={p.id} className={`border-b border-warm-card-border/50 print:border-b print:border-[#ddd] ${low || out ? 'bg-red-500/5 print:bg-transparent' : ''}`}>
+                    <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-warm-muted print:text-[#111]">{index + 1}</td>
+                    <td className="px-3 py-2.5 print:break-words print:px-1.5 print:py-1 text-warm-cream print:text-[#111]">{p.name}</td>
+                    <td className="px-3 py-2.5 print:break-words print:px-1.5 print:py-1 text-warm-muted print:text-[#111]">{p.category?.name || '—'}</td>
+                    <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right tabular-nums">{p.stockBoxes}</td>
+                    <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right tabular-nums">{p.stockUnits}</td>
+                    <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right font-medium tabular-nums text-warm-cream print:text-[#111]">{total}</td>
+                    <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right tabular-nums">{formatCanteenMoney(stockValue(p))}</td>
+                    <td className="px-3 py-2.5 print:px-1.5 print:py-1 print:hidden">
                       {out ? (
                         <span className="text-red-400">Out of stock</span>
                       ) : low ? (
@@ -316,7 +293,7 @@ export default function CanteenInventoryPage() {
                         <span className="text-green-400/80">OK</span>
                       )}
                     </td>
-                    <td className="p-3 text-right print:hidden">
+                    <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right print:hidden">
                       <button type="button" onClick={() => openStockEdit(p)} className="text-warm-accent hover:underline">
                         Edit stock
                       </button>
@@ -326,22 +303,17 @@ export default function CanteenInventoryPage() {
               })}
             </tbody>
             <tfoot>
-              <tr className="border-t border-warm-card-border bg-warm-card/60 font-medium text-warm-cream print:border-[#111] print:bg-transparent print:text-[#111]">
-                <td className="p-3" colSpan={3}>Totals</td>
-                <td className="p-3 text-right tabular-nums">{filtered.reduce((s, p) => s + p.stockBoxes, 0)}</td>
-                <td className="p-3 text-right tabular-nums">{filtered.reduce((s, p) => s + p.stockUnits, 0)}</td>
-                <td className="p-3 text-right">—</td>
-                <td className="p-3 text-right tabular-nums">{filtered.reduce((s, p) => s + totalStockUnits(p), 0)}</td>
-                <td className="p-3 text-right">—</td>
-                <td className="p-3 text-right tabular-nums">{formatCanteenMoney(filtered.reduce((s, p) => s + stockValue(p), 0))}</td>
-                <td className="p-3 print:hidden" />
-                <td className="p-3 print:hidden" />
+              <tr className="border-t border-warm-card-border bg-warm-card/60 font-medium text-warm-cream print:border-t print:border-[#111] print:bg-transparent print:text-[#111]">
+                <td className="px-3 py-2.5 print:px-1.5 print:py-1" colSpan={3}>Totals</td>
+                <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right tabular-nums">{filtered.reduce((s, p) => s + p.stockBoxes, 0)}</td>
+                <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right tabular-nums">{filtered.reduce((s, p) => s + p.stockUnits, 0)}</td>
+                <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right tabular-nums">{filtered.reduce((s, p) => s + totalStockUnits(p), 0)}</td>
+                <td className="px-3 py-2.5 print:px-1.5 print:py-1 text-right tabular-nums">{formatCanteenMoney(filtered.reduce((s, p) => s + stockValue(p), 0))}</td>
+                <td className="px-3 py-2.5 print:px-1.5 print:py-1 print:hidden" />
+                <td className="px-3 py-2.5 print:px-1.5 print:py-1 print:hidden" />
               </tr>
             </tfoot>
           </table>
-          <p className="sr-only print:not-sr-only print:mt-3 print:text-xs">
-            Scope: {scopeLabel} · Displayed items: {filtered.length}
-          </p>
         </div>
       )}
 
