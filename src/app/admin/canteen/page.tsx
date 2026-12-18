@@ -93,6 +93,7 @@ export default function CanteenHubPage() {
             { label: 'Cash', value: summary.cashTotal },
             { label: 'Credit', value: summary.creditTotal },
             { label: 'Sales', value: summary.saleCount },
+            ...(Number(summary.lossTotal || 0) > 0 ? [{ label: 'Loss', value: summary.lossTotal }] : []),
           ].map((s) => (
             <div key={s.label} className="rounded-lg border border-warm-card-border bg-warm-card px-4 py-3">
               <p className="text-[10px] uppercase text-warm-muted/60">{s.label}</p>

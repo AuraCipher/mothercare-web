@@ -1019,6 +1019,20 @@ export const api = {
   getCanteenCreditClasses: () =>
     apiRequest<ApiJsonResult<any[]>>(`/admin/canteen/credit-classes${canteenQuery()}`),
 
+  getCanteenDailyDispatch: (date?: string) =>
+    apiRequest<ApiJsonResult<any>>(
+      `/admin/canteen/sales/dispatch${canteenQuery(date ? { date } : undefined)}`,
+    ),
+
+  saveCanteenDailyDispatch: (data: {
+    date?: string;
+    items: Array<{ productId: string; sentQty: number; returnedQty: number }>;
+  }) =>
+    apiRequest(`/admin/canteen/sales/dispatch${canteenQuery()}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
   postCanteenSale: (data: Record<string, unknown>) =>
     apiRequest(`/admin/canteen/sales${canteenQuery()}`, {
       method: 'POST',

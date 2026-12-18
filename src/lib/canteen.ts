@@ -100,3 +100,43 @@ export type CanteenAccount = {
   student?: { id: string; name: string; rollNumber?: string | null } | null;
   user?: { id: string; name: string; role: string } | null;
 };
+
+export type CanteenDailyDispatchItem = {
+  id?: string;
+  productId: string;
+  sentQty: number;
+  returnedQty: number;
+  soldQty: number;
+  unitPriceSnapshot?: number | string;
+  product?: { id: string; name: string } | null;
+};
+
+export type CanteenDailyDispatch = {
+  id: string;
+  branchId: string;
+  businessDate: string;
+  status: 'DRAFT' | 'SETTLED';
+  cashAmount?: number | string;
+  creditAmount?: number | string;
+  lossAmount?: number | string;
+  totalSalesAmount?: number | string;
+  items: CanteenDailyDispatchItem[];
+};
+
+export type CanteenDailySummary = {
+  date: string;
+  totalSales: number | string;
+  cashTotal: number | string;
+  creditTotal: number | string;
+  lossTotal: number | string;
+  saleCount: number;
+  dispatchTotals?: { sentQty: number; returnedQty: number; soldQty: number };
+  itemsSoldBreakdown: Array<{
+    productName: string;
+    qtySold: number;
+    revenue: number | string;
+    sentQty?: number;
+    returnedQty?: number;
+    soldQty?: number;
+  }>;
+};
