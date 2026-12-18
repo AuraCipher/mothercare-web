@@ -201,22 +201,24 @@ export default function CanteenInventoryPage() {
         <button type="button" onClick={() => router.push('/admin/canteen')} className="flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
           <ChevronLeft size={14} /> Canteen
         </button>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          disabled={!reportRows.length}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-warm-card-border px-3 py-1.5 text-xs text-warm-cream disabled:opacity-40 hover:border-warm-accent/50"
-        >
-          <Printer size={14} /> Print Stock
-        </button>
-        <button
-          type="button"
-          onClick={downloadStockCsv}
-          disabled={!reportRows.length}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-warm-accent px-3 py-1.5 text-xs font-medium text-[#1a1614] disabled:opacity-40"
-        >
-          <Download size={14} /> Download CSV
-        </button>
+        <div className="inline-flex items-center gap-0">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            disabled={!reportRows.length}
+            className="inline-flex items-center gap-1.5 rounded-l-lg rounded-r-none border border-warm-card-border px-3 py-1.5 text-xs text-warm-cream disabled:opacity-40 hover:border-warm-accent/50"
+          >
+            <Printer size={14} /> Print Stock
+          </button>
+          <button
+            type="button"
+            onClick={downloadStockCsv}
+            disabled={!reportRows.length}
+            className="inline-flex items-center gap-1.5 rounded-l-none rounded-r-lg bg-warm-accent px-3 py-1.5 text-xs font-medium text-[#1a1614] disabled:opacity-40"
+          >
+            <Download size={14} /> Download CSV
+          </button>
+        </div>
       </div>
 
       <div className="mb-6 print:hidden">
