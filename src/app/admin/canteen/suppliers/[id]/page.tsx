@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { ChevronLeft, Package, Plus, RotateCcw, Truck, Wallet } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -191,6 +191,15 @@ function buildReturnItem(
   };
 }
 
+type HistoryRow = {
+  id: string;
+  kind: 'order' | 'return';
+  date: string;
+  items: string;
+  by?: string | null;
+  amount: number | string;
+};
+
 type SupplierDetail = {
   supplier: {
     id: string;
@@ -237,7 +246,8 @@ export default function CanteenSupplierDetailPage() {
   const [detail, setDetail] = useState<SupplierDetail | null>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activePanel, setActivePanel] = useState<'orders' | 'payments' | 'returns' | 'restock' | 'pay'>('orders');
+  const [activePanel, setActivePanel] = useState<'history' | 'payments' | 'returns' | 'restock' | 'pay'>('history');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'orders' | 'returns'>('all');
   const [restockLines, setRestockLines] = useState<RestockLine[]>([emptyRestockLine()]);
   const [returnLines, setReturnLines] = useState<ReturnLine[]>([emptyReturnLine()]);
   const [returnReasons, setReturnReasons] = useState<CanteenReturnReason[]>([]);
@@ -334,7 +344,7 @@ export default function CanteenSupplierDetailPage() {
       showToast('success', 'Restock order recorded');
       setRestockLines([emptyRestockLine()]);
       load();
-      setActivePanel('orders');
+      setActivePanel('history');
     } catch (e: unknown) {
       showToast('error', e instanceof Error ? e.message : 'Failed');
     } finally {
@@ -412,7 +422,7 @@ export default function CanteenSupplierDetailPage() {
       setNewReason('');
       setReturnNote('');
       load();
-      setActivePanel('returns');
+      setActivePanel('history');
     } catch (e) {
       outcome = e instanceof ApiError && e.isUncertain ? 'uncertain' : 'terminal';
       showToast('error', friendlyErrorMessage(e));
@@ -447,6 +457,35 @@ export default function CanteenSupplierDetailPage() {
       setSubmitting(false);
     }
   };
+
+  // One combined ledger: newest activity first ("appended at top").
+  // Kept above the early returns so hook order stays stable while loading.
+  const historyRows = useMemo<HistoryRow[]>(() => {
+    const orderHistory = detail?.purchases || [];
+    const returnHistory = detail?.returns || [];
+    const rows: HistoryRow[] = [
+      ...orderHistory.map((p) => ({
+        id: `order-${p.id}`,
+        kind: 'order' as const,
+        date: p.purchaseDate,
+        items: (p.items || []).map((i) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', '),
+        by: p.createdBy?.name,
+        amount: p.totalCost,
+      })),
+      ...returnHistory.map((r) => ({
+        id: `return-${r.id}`,
+        kind: 'return' as const,
+        date: r.returnDate,
+        items: (r.items || []).map((i) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', '),
+        by: r.createdBy?.name,
+        amount: r.totalReturnAmount,
+      })),
+    ];
+    return rows
+      .filter((row) => historyFilter === 'all'
+        || (historyFilter === 'orders' ? row.kind === 'order' : row.kind === 'return'))
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [detail?.purchases, detail?.returns, historyFilter]);
 
   if (loading) {
     return <main className="mx-auto max-w-5xl px-6 py-10"><div className="h-48 animate-pulse rounded-xl bg-warm-card" /></main>;
@@ -548,8 +587,7 @@ export default function CanteenSupplierDetailPage() {
 
       <div className="mb-4 flex gap-2 border-b border-warm-card-border overflow-x-auto">
         {([
-          ['orders', `Orders (${stats.purchaseCount})`],
-          ['returns', `Returns (${stats.returnCount})`],
+          ['history', `History (${stats.purchaseCount + stats.returnCount})`],
           ['payments', `Payments (${stats.paymentCount})`],
           ['restock', 'New order'],
           ['pay', 'Pay'],
@@ -567,60 +605,59 @@ export default function CanteenSupplierDetailPage() {
         ))}
       </div>
 
-      {activePanel === 'orders' && (
+      {activePanel === 'history' && (
         <section className="rounded-xl border border-warm-card-border overflow-hidden">
-          {purchases.length === 0 ? (
-            <p className="p-6 text-sm text-warm-muted">No restock orders yet.</p>
+          <div className="flex gap-2 border-b border-warm-card-border bg-warm-card/60 px-3 py-2">
+            {([
+              ['all', 'All'],
+              ['orders', 'Orders'],
+              ['returns', 'Return'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setHistoryFilter(key)}
+                className={`rounded-lg border px-3 py-1 text-[11px] transition-colors ${
+                  historyFilter === key
+                    ? 'border-warm-accent bg-warm-accent/10 text-warm-cream'
+                    : 'border-warm-card-border text-warm-muted hover:text-warm-cream'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {historyRows.length === 0 ? (
+            <p className="p-6 text-sm text-warm-muted">No orders or returns recorded yet.</p>
           ) : (
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted">
                   <th className="p-3">Date</th>
+                  <th className="p-3">Type</th>
                   <th className="p-3">Items</th>
                   <th className="p-3">Recorded by</th>
-                  <th className="p-3 text-right">Total</th>
+                  <th className="p-3 text-right">Amount</th>
                 </tr>
               </thead>
               <tbody>
-                {purchases.map((p) => (
-                  <tr key={p.id} className="border-b border-warm-card-border/50">
-                    <td className="p-3 text-warm-cream whitespace-nowrap">{formatCanteenDateTime(p.purchaseDate)}</td>
-                    <td className="p-3 text-warm-muted">
-                      {(p.items || []).map((i) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', ')}
+                {historyRows.map((row) => (
+                  <tr key={row.id} className="border-b border-warm-card-border/50">
+                    <td className="p-3 text-warm-cream whitespace-nowrap">{formatCanteenDateTime(row.date)}</td>
+                    <td className="p-3">
+                      <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+                        row.kind === 'order'
+                          ? 'border-green-900/40 bg-green-500/10 text-green-300'
+                          : 'border-red-900/40 bg-red-500/10 text-red-300'
+                      }`}>
+                        {row.kind === 'order' ? 'Order' : 'Return'}
+                      </span>
                     </td>
-                    <td className="p-3 text-warm-muted">{p.createdBy?.name || '—'}</td>
-                    <td className="p-3 text-right font-medium text-warm-cream">{formatCanteenMoney(p.totalCost)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      )}
-
-      {activePanel === 'returns' && (
-        <section className="rounded-xl border border-warm-card-border overflow-hidden">
-          {returns.length === 0 ? (
-            <p className="p-6 text-sm text-warm-muted">No returns recorded yet.</p>
-          ) : (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted">
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Reason</th>
-                  <th className="p-3">Items</th>
-                  <th className="p-3 text-right">Return amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {returns.map((r) => (
-                  <tr key={r.id} className="border-b border-warm-card-border/50">
-                    <td className="p-3 text-warm-cream whitespace-nowrap">{formatCanteenDateTime(r.returnDate)}</td>
-                    <td className="p-3 text-warm-muted">{r.reasonSnapshot || r.reason?.name || '—'}</td>
-                    <td className="p-3 text-warm-muted">
-                      {(r.items || []).map((i) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', ')}
+                    <td className="p-3 text-warm-muted">{row.items || '—'}</td>
+                    <td className="p-3 text-warm-muted">{row.by || '—'}</td>
+                    <td className={`p-3 text-right font-medium ${row.kind === 'order' ? 'text-warm-cream' : 'text-red-300'}`}>
+                      {formatCanteenMoney(row.amount)}
                     </td>
-                    <td className="p-3 text-right font-medium text-amber-400">{formatCanteenMoney(r.totalReturnAmount)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -290,41 +290,41 @@ describe('CanteenSuppliersPage — balance highlighting', () => {
   });
 });
 
+const detailProducts = [
+  { id: 'p1', name: 'Samosa', unitPrice: 30, unitsPerBox: 12, stockBoxes: 2, stockUnits: 0, isActive: true, category: { name: 'Snacks' } },
+  { id: 'p2', name: 'Juice', unitPrice: 50, unitsPerBox: null, stockBoxes: 0, stockUnits: 5, isActive: true, category: { name: 'Drinks' } },
+];
+const detailData = {
+  supplier: { id: 'sup1', name: 'Fresh Foods Ltd', contactNumber: '0300-1111111', note: null, balanceOwedToSupplier: 600, balanceSupplierOwesUs: 0 },
+  stats: {
+    totalPurchased: 1000, totalReturns: 0, netPurchased: 1000, totalPaid: 400,
+    remainingOwed: 600, theyOweUs: 0, purchaseCount: 1, returnCount: 0, paymentCount: 1,
+  },
+  purchases: [], payments: [], returns: [],
+};
+const reasons = [{ id: 'r1', name: 'Damaged in transit' }, { id: 'r2', name: 'Wrong item' }];
+
+type DetailOpts = { bodies?: string[]; pending?: boolean; detail?: unknown };
+const ok = (data: unknown) => Promise.resolve({
+  ok: true, json: () => Promise.resolve({ success: true, data }),
+} as Response);
+
+function createDetailFetch(opts: DetailOpts = {}): typeof fetch {
+  return vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (init?.body) opts.bodies?.push(init.body as string);
+    if (url.includes('/canteen/suppliers/') && url.includes('detail=true')) return ok(opts.detail ?? detailData);
+    if (url.includes('/canteen/products')) return ok(detailProducts);
+    if (url.includes('/canteen/return-reasons')) return ok(reasons);
+    if (url.includes('/canteen/supplier-returns') && init?.method === 'POST') {
+      if (opts.pending) return ok(new Promise(() => {}));
+      return ok({ id: 'ret-1' });
+    }
+    return ok([]);
+  }) as typeof fetch;
+}
+
 describe('CanteenSupplierDetailPage — Return to Supplier', () => {
-  const detailProducts = [
-    { id: 'p1', name: 'Samosa', unitPrice: 30, unitsPerBox: 12, stockBoxes: 2, stockUnits: 0, isActive: true, category: { name: 'Snacks' } },
-    { id: 'p2', name: 'Juice', unitPrice: 50, unitsPerBox: null, stockBoxes: 0, stockUnits: 5, isActive: true, category: { name: 'Drinks' } },
-  ];
-  const detailData = {
-    supplier: { id: 'sup1', name: 'Fresh Foods Ltd', contactNumber: '0300-1111111', note: null, balanceOwedToSupplier: 600, balanceSupplierOwesUs: 0 },
-    stats: {
-      totalPurchased: 1000, totalReturns: 0, netPurchased: 1000, totalPaid: 400,
-      remainingOwed: 600, theyOweUs: 0, purchaseCount: 1, returnCount: 0, paymentCount: 1,
-    },
-    purchases: [], payments: [], returns: [],
-  };
-  const reasons = [{ id: 'r1', name: 'Damaged in transit' }, { id: 'r2', name: 'Wrong item' }];
-
-  type DetailOpts = { bodies?: string[]; pending?: boolean };
-  const ok = (data: unknown) => Promise.resolve({
-    ok: true, json: () => Promise.resolve({ success: true, data }),
-  } as Response);
-
-  function createDetailFetch(opts: DetailOpts = {}): typeof fetch {
-    return vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (init?.body) opts.bodies?.push(init.body as string);
-      if (url.includes('/canteen/suppliers/') && url.includes('detail=true')) return ok(detailData);
-      if (url.includes('/canteen/products')) return ok(detailProducts);
-      if (url.includes('/canteen/return-reasons')) return ok(reasons);
-      if (url.includes('/canteen/supplier-returns') && init?.method === 'POST') {
-        if (opts.pending) return ok(new Promise(() => {}));
-        return ok({ id: 'ret-1' });
-      }
-      return ok([]);
-    }) as typeof fetch;
-  }
-
   async function openReturnPanel(fetchImpl: typeof fetch = createDetailFetch()) {
     global.fetch = fetchImpl;
     mockParams.mockReturnValue({ id: 'sup1' });
@@ -397,5 +397,80 @@ describe('CanteenSupplierDetailPage — Return to Supplier', () => {
     fireEvent.click(confirm);
     fireEvent.click(confirm);
     await waitFor(() => expect(bodies.length).toBe(1));
+  });
+});
+
+describe('CanteenSupplierDetailPage — History log', () => {
+  const historyDetail = {
+    supplier: { id: 'sup1', name: 'Fresh Foods Ltd', contactNumber: null, note: null, balanceOwedToSupplier: 380, balanceSupplierOwesUs: 0 },
+    stats: {
+      totalPurchased: 500, totalReturns: 120, netPurchased: 380, totalPaid: 0,
+      remainingOwed: 380, theyOweUs: 0, purchaseCount: 1, returnCount: 1, paymentCount: 0,
+    },
+    purchases: [{
+      id: 'po1', purchaseDate: '2026-07-01T09:00:00Z', totalCost: 500,
+      items: [{ quantity: 2, product: { name: 'Samosa' } }],
+      createdBy: { name: 'Admin Ali' },
+    }],
+    payments: [],
+    returns: [{
+      id: 'ret1', returnDate: '2026-07-02T10:00:00Z', totalReturnAmount: 120,
+      reasonSnapshot: 'Damaged', items: [{ quantity: 4, product: { name: 'Juice' } }],
+      createdBy: { name: 'Staff Sana' },
+    }],
+  };
+
+  async function renderHistory() {
+    global.fetch = createDetailFetch({ detail: historyDetail });
+    mockParams.mockReturnValue({ id: 'sup1' });
+    render(<CanteenSupplierDetailPage />);
+    await screen.findByText('History (2)');
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupLS();
+    mockParams.mockReturnValue({ id: 'sup1' });
+  });
+
+  it('lists orders and returns together, newest first, with colored type words and recorded-by names', async () => {
+    await renderHistory();
+    const rows = await screen.findAllByRole('row');
+    const dataRows = rows.filter((row) => row.querySelectorAll('td').length > 0);
+    expect(dataRows[0]).toHaveTextContent('Return');
+    expect(dataRows[0]).toHaveTextContent('Staff Sana');
+    expect(dataRows[1]).toHaveTextContent('Order');
+    expect(dataRows[1]).toHaveTextContent('Admin Ali');
+    expect(screen.getByText('Total returned')).toBeInTheDocument();
+  });
+
+  it('filters to orders only', async () => {
+    await renderHistory();
+    fireEvent.click(screen.getByRole('button', { name: 'Orders' }));
+    const rows = (await screen.findAllByRole('row')).filter((row) => row.querySelectorAll('td').length > 0);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Order');
+    expect(rows[0]).toHaveTextContent('Admin Ali');
+    expect(rows[0]).not.toHaveTextContent('Return');
+    expect(screen.queryByText('Staff Sana')).not.toBeInTheDocument();
+  });
+
+  it('filters to returns only and keeps the recorded-by column', async () => {
+    await renderHistory();
+    fireEvent.click(screen.getByRole('button', { name: 'Return' }));
+    const rows = (await screen.findAllByRole('row')).filter((row) => row.querySelectorAll('td').length > 0);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Return');
+    expect(rows[0]).toHaveTextContent('Staff Sana');
+    expect(rows[0]).not.toHaveTextContent('Order');
+    expect(screen.queryByText('Admin Ali')).not.toBeInTheDocument();
+  });
+
+  it('shows only the return form in the Return tab', async () => {
+    await renderHistory();
+    fireEvent.click(screen.getByText('Return items'));
+    expect(await screen.findByText('Return items to supplier')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Type' })).not.toBeInTheDocument();
+    expect(screen.queryByText('No returns recorded yet.')).not.toBeInTheDocument();
   });
 });
