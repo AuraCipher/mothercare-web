@@ -1,6 +1,6 @@
 import config from '@/config';
 import { ApiError } from '@/lib/api-error';
-import { canteenQuery } from '@/lib/canteen';
+import { canteenQuery, type CanteenDailySummary } from '@/lib/canteen';
 import { clearAuthStorage, sanitizePostLoginRedirect } from '@/lib/teacher/auth-routing';
 /**
  * Mother Care School — API Client
@@ -1045,7 +1045,7 @@ export const api = {
     ),
 
   getCanteenSummary: (date?: string) =>
-    apiRequest<ApiJsonResult>(
+    apiRequest<ApiJsonResult<CanteenDailySummary>>(
       `/admin/canteen/summary${canteenQuery({ date: date || new Date().toISOString().slice(0, 10) })}`,
     ),
 

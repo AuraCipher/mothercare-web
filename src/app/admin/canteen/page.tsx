@@ -6,7 +6,7 @@ import {
   UtensilsCrossed, ShoppingCart, Tag, Boxes, Truck, Users, BarChart3, ChevronLeft,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { resolveCanteenAccess, type CanteenAccessLevel } from '@/lib/canteen';
+import { formatCanteenMoney, resolveCanteenAccess, type CanteenAccessLevel } from '@/lib/canteen';
 
 function decodeJwt(token: string) {
   try {
@@ -89,15 +89,15 @@ export default function CanteenHubPage() {
       {summary && (
         <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Total', value: summary.totalSales },
-            { label: 'Cash', value: summary.cashTotal },
-            { label: 'Credit', value: summary.creditTotal },
-            { label: 'Sales', value: summary.saleCount },
-            ...(Number(summary.lossTotal || 0) > 0 ? [{ label: 'Loss', value: summary.lossTotal }] : []),
+            { label: 'Total', value: formatCanteenMoney(summary.totalSales) },
+            { label: 'Cash', value: formatCanteenMoney(summary.cashTotal) },
+            { label: 'Credit', value: formatCanteenMoney(summary.creditTotal) },
+            { label: 'Loss', value: formatCanteenMoney(summary.lossTotal), warn: Number(summary.lossTotal) > 0 },
+            { label: 'Sales', value: String(summary.saleCount) },
           ].map((s) => (
             <div key={s.label} className="rounded-lg border border-warm-card-border bg-warm-card px-4 py-3">
               <p className="text-[10px] uppercase text-warm-muted/60">{s.label}</p>
-              <p className="text-lg font-medium text-warm-cream">{s.value}</p>
+              <p className={`text-lg font-medium ${s.warn ? 'text-amber-400' : 'text-warm-cream'}`}>{s.value}</p>
             </div>
           ))}
         </div>

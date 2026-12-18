@@ -123,6 +123,17 @@ export type CanteenDailyDispatch = {
   items: CanteenDailyDispatchItem[];
 };
 
+export type CanteenDailySummaryItem = {
+  productId: string;
+  productName: string;
+  /** null on legacy pre-dispatch days where no dispatch record exists. */
+  sentQty: number | null;
+  returnedQty: number | null;
+  /** Always populated: dispatch soldQty, or sale-item quantity on legacy days. */
+  soldQty: number;
+  revenue: number | string;
+};
+
 export type CanteenDailySummary = {
   date: string;
   totalSales: number | string;
@@ -130,13 +141,11 @@ export type CanteenDailySummary = {
   creditTotal: number | string;
   lossTotal: number | string;
   saleCount: number;
-  dispatchTotals?: { sentQty: number; returnedQty: number; soldQty: number };
-  itemsSoldBreakdown: Array<{
-    productName: string;
-    qtySold: number;
-    revenue: number | string;
-    sentQty?: number;
-    returnedQty?: number;
-    soldQty?: number;
-  }>;
+  dispatchTotals?: {
+    sentQty: number;
+    returnedQty: number;
+    soldQty: number;
+    hasDispatchData: boolean;
+  };
+  itemsSoldBreakdown: CanteenDailySummaryItem[];
 };
