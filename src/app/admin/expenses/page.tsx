@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Wallet, Users, Zap, Receipt, FileText, ScrollText } from 'lucide-react';
+import { Wallet, Users, Zap, Receipt, FileText, ScrollText } from 'lucide-react';
 import { api } from '@/lib/api';
 
 const cards = [
@@ -24,9 +24,6 @@ export default function ExpensesHubPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
-      <button type="button" onClick={() => router.push('/admin')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
-        <ChevronLeft size={14} /> Admin
-      </button>
       <div className="mb-6 flex items-center gap-3">
         <Wallet size={24} className="text-warm-accent" />
         <div>
