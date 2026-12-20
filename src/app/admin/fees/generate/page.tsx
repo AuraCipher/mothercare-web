@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { showToast } from '@/components/toast';
-import { RefreshCw, CheckCircle, ChevronDown, ChevronRight, Edit3 } from 'lucide-react';
+import { RefreshCw, CheckCircle, ChevronDown, ChevronRight, Edit3, Calendar } from 'lucide-react';
 import ConfirmModal from '@/components/confirm-modal';
 import config from '@/config';
 
@@ -202,7 +202,9 @@ export default function GenerateFeesPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-10">
-      <h1 className="text-xl font-light text-warm-cream mb-6">Generate Fees</h1>
+      <h1 className="mb-6 flex items-center gap-2 text-xl font-light text-warm-cream">
+        <Calendar size={20} className="text-yellow-400" /> Generate Fees
+      </h1>
 
       <div className="rounded-xl border border-warm-card-border bg-warm-card p-6">
         <div className="flex items-end gap-4 mb-6">

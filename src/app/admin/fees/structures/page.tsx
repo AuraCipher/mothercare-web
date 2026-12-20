@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { showToast } from '@/components/toast';
 import config from '@/config';
+import { Users } from 'lucide-react';
 
 export default function FeeStructuresPage() {
   const router = useRouter();
@@ -96,7 +97,9 @@ export default function FeeStructuresPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <h1 className="text-xl font-light text-warm-cream mb-6">Fee Structures</h1>
+      <h1 className="mb-6 flex items-center gap-2 text-xl font-light text-warm-cream">
+        <Users size={20} className="text-blue-400" /> Fee Structures
+      </h1>
 
       {loading ? <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-12 animate-pulse rounded-lg bg-warm-card" />)}</div> : (
         <div className="rounded-xl border border-warm-card-border overflow-x-auto">

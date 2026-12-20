@@ -55,7 +55,7 @@ export default function FamiliesPage() {
     <main className="mx-auto max-w-5xl px-6 py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Users size={22} className="text-warm-accent" />
+          <Users size={24} className="text-purple-400" />
           <div>
             <h1 className="text-xl font-light text-warm-cream">Families</h1>
             <p className="text-[11px] text-warm-muted/60">Group siblings for combined fee management</p>

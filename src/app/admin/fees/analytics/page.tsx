@@ -156,7 +156,7 @@ export default function FeeAnalyticsPage() {
     <main className="mx-auto max-w-6xl px-6 py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BarChart3 size={24} className="text-warm-accent" />
+          <BarChart3 size={24} className="text-cyan-400" />
           <div>
             <h1 className="text-xl font-light text-warm-cream">Fee Analytics</h1>
             <p className="text-xs text-warm-muted/60">Collection performance, trends & defaulters</p>

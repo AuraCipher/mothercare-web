@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { showToast } from '@/components/toast';
-import { Plus, Edit3, Trash2 } from 'lucide-react';
+import { Plus, Edit3, Trash2, DollarSign } from 'lucide-react';
 import ConfirmModal from '@/components/confirm-modal';
 import config from '@/config';
 
@@ -56,7 +56,9 @@ export default function FeeHeadsPage() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-light text-warm-cream">Fee Heads</h1>
+        <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
+          <DollarSign size={20} className="text-green-400" /> Fee Heads
+        </h1>
         <button onClick={() => { setEditId(null); setForm({ name: '', description: '', category: 'MONTHLY', isOptional: false }); setShowForm(true); }}
           className="inline-flex items-center gap-1.5 rounded-lg bg-warm-accent px-4 py-2 text-xs font-medium text-[#1a1614] hover:bg-[#b39a76] transition-colors">
           <Plus size={14} /> Add Head

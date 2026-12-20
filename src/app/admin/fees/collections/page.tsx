@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { showToast } from '@/components/toast';
-import { Search, Users } from 'lucide-react';
+import { Search, Users, FileText } from 'lucide-react';
 import config from '@/config';
 import StudentPayModal from '@/components/fees/StudentPayModal';
 import FamilyPayModal from '@/components/fees/FamilyPayModal';
@@ -161,7 +161,9 @@ export default function CollectionsPage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-light text-warm-cream">Collections</h1>
+        <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
+          <FileText size={20} className="text-pink-400" /> Collections
+        </h1>
         <div className="flex items-center gap-3">
           <div className="flex gap-1">
             {(['monthly', 'full'] as const).map(p => (
