@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Plus, RefreshCw, Download, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, Plus, RefreshCw, Download, AlertTriangle, Users } from 'lucide-react';
 import { downloadCsvText } from '@/lib/expenses-export';
 import { api } from '@/lib/api';
 import { showToast } from '@/components/toast';
@@ -82,7 +82,9 @@ export default function PayrollPage() {
       </button>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-light text-warm-cream">Pays</h1>
+          <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
+            <Users size={20} className="text-green-400" /> Pays
+          </h1>
           <p className="text-xs text-warm-muted">Attendance-based salary · partial payments · balance carries forward</p>
         </div>
         <div className="flex items-center gap-2">

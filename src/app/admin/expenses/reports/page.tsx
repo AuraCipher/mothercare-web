@@ -37,12 +37,11 @@ export default function ExpensesReportsPage() {
       <button type="button" onClick={() => router.push('/admin/expenses')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
         <ChevronLeft size={14} /> Payments
       </button>
-      <div className="mb-6 flex items-center gap-3">
-        <FileText size={20} className="text-cyan-400" />
-        <div>
-          <h1 className="text-xl font-light text-warm-cream">Reports & Export</h1>
-          <p className="text-xs text-warm-muted">Download CSV exports for payroll, utilities, and other payments</p>
-        </div>
+      <div className="mb-6">
+        <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
+          <FileText size={20} className="text-cyan-400" /> Reports & Export
+        </h1>
+        <p className="text-xs text-warm-muted">Download CSV exports for payroll, utilities, and other payments</p>
       </div>
 
       <div className="space-y-4">

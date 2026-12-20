@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Plus, Copy, Bell } from 'lucide-react';
+import { ChevronLeft, Plus, Copy, Bell, Zap } from 'lucide-react';
 import { api } from '@/lib/api';
 import { showToast } from '@/components/toast';
 import { useAyPermissions } from '@/hooks/use-ay-permissions';
@@ -93,7 +93,9 @@ export default function UtilitiesPage() {
       </button>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-light text-warm-cream">Utility Bills</h1>
+          <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
+            <Zap size={20} className="text-yellow-400" /> Utility Bills
+          </h1>
           <p className="text-xs text-warm-muted">Electricity, water, gas, internet, and other utilities</p>
         </div>
         {canCreate && (
