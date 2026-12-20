@@ -275,7 +275,7 @@ export default function ReportsPage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <div className="mb-6 flex items-center gap-3">
-        <FileText size={22} className="text-warm-accent" />
+        <FileText size={24} className="text-pink-400" />
         <h1 className="text-xl font-light text-warm-cream">Attendance Reports</h1>
       </div>
 

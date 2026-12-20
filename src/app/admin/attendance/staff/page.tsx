@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import {
-  Calendar, ChevronLeft, ChevronRight, Save,
+  Calendar, ChevronLeft, ChevronRight, Save, UserPlus,
 } from 'lucide-react';
 import { showToast } from '@/components/toast';
 import config from '@/config';
@@ -296,7 +296,7 @@ export default function StaffAttendancePage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <div className="mb-6 flex items-center gap-3">
-        <Calendar size={22} className="text-warm-accent" />
+        <UserPlus size={24} className="text-orange-400" />
         <h1 className="text-xl font-light text-warm-cream">Staff Attendance</h1>
       </div>
 
