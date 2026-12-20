@@ -6,7 +6,12 @@ import {
   UtensilsCrossed, ShoppingCart, Tag, Boxes, Truck, Users, BarChart3, ChevronLeft,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { formatCanteenMoney, resolveCanteenAccess, type CanteenAccessLevel } from '@/lib/canteen';
+import {
+  formatCanteenMoney,
+  resolveCanteenAccess,
+  type CanteenAccessLevel,
+  type CanteenRangeSummary,
+} from '@/lib/canteen';
 
 function decodeJwt(token: string) {
   try {
@@ -20,6 +25,7 @@ export default function CanteenHubPage() {
   const router = useRouter();
   const [access, setAccess] = useState<CanteenAccessLevel | null>(null);
   const [summary, setSummary] = useState<any>(null);
+  const [rangeSummary, setRangeSummary] = useState<CanteenRangeSummary | null>(null);
 
   const branchId = typeof window !== 'undefined' ? localStorage.getItem('activeBranchId') : null;
 
@@ -38,9 +44,12 @@ export default function CanteenHubPage() {
       }
     }).catch(() => {});
 
-    api.getCanteenSummary().then((r) => {
-      if (r.success) setSummary(r.data);
-    }).catch(() => {});
+    Promise.all([api.getCanteenSummary(), api.getCanteenRangeSummary(30)])
+      .then(([daily, range]) => {
+        if (daily.success) setSummary(daily.data);
+        if (range.success) setRangeSummary(range.data);
+      })
+      .catch(() => {});
   }, [branchId, router]);
 
   const adminCards = [
@@ -50,6 +59,23 @@ export default function CanteenHubPage() {
     { icon: Tag, label: 'Products', desc: 'Catalog, categories & pricing', href: '/admin/canteen/products', color: 'text-violet-400' },
     { icon: Boxes, label: 'Inventory', desc: 'Stock levels & low-stock alerts', href: '/admin/canteen/inventory', color: 'text-blue-400' },
     { icon: Truck, label: 'Suppliers', desc: 'Restock & supplier payments', href: '/admin/canteen/suppliers', color: 'text-yellow-400' },
+  ];
+
+  const money = (value: number | string | null | undefined) =>
+    value == null ? '—' : formatCanteenMoney(value);
+
+  const dailyCards = [
+    { label: 'Total', value: money(summary?.totalSales) },
+    { label: 'Cash', value: money(summary?.cashTotal) },
+    { label: 'Credit', value: money(summary?.creditTotal) },
+    { label: 'Loss', value: money(summary?.lossTotal), warn: Number(summary?.lossTotal) > 0 },
+  ];
+
+  const monthlyCards = [
+    { label: 'Total', value: money(rangeSummary?.totalSales) },
+    { label: 'Cash', value: money(rangeSummary?.cashTotal) },
+    { label: 'Credit', value: money(rangeSummary?.creditTotal) },
+    { label: 'Loss', value: money(rangeSummary?.lossTotal), warn: Number(rangeSummary?.lossTotal) > 0 },
   ];
 
   if (!branchId) {
@@ -86,20 +112,43 @@ export default function CanteenHubPage() {
         </div>
       </div>
 
-      {summary && (
-        <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: 'Total', value: formatCanteenMoney(summary.totalSales) },
-            { label: 'Cash', value: formatCanteenMoney(summary.cashTotal) },
-            { label: 'Credit', value: formatCanteenMoney(summary.creditTotal) },
-            { label: 'Loss', value: formatCanteenMoney(summary.lossTotal), warn: Number(summary.lossTotal) > 0 },
-            { label: 'Sales', value: String(summary.saleCount) },
-          ].map((s) => (
-            <div key={s.label} className="rounded-lg border border-warm-card-border bg-warm-card px-4 py-3">
-              <p className="text-[10px] uppercase text-warm-muted/60">{s.label}</p>
-              <p className={`text-lg font-medium ${s.warn ? 'text-amber-400' : 'text-warm-cream'}`}>{s.value}</p>
+      {(summary || rangeSummary) && (
+        <div className="mb-6 space-y-5">
+          <section>
+            <div className="mb-3 flex items-center gap-2 border-b border-warm-card-border pb-2">
+              <BarChart3 size={16} className="text-cyan-400" />
+              <h2 className="text-sm font-medium uppercase tracking-[0.15em] text-cyan-300">
+                Monthly Data
+              </h2>
+              <span className="ml-auto text-[10px] text-warm-muted/60">Last 30 days</span>
             </div>
-          ))}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {monthlyCards.map((s) => (
+                <div key={s.label} className="rounded-lg border border-warm-card-border bg-warm-card px-4 py-3">
+                  <p className="text-[10px] uppercase text-warm-muted/60">{s.label}</p>
+                  <p className={`text-lg font-medium ${s.warn ? 'text-amber-400' : 'text-warm-cream'}`}>{s.value}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <div className="mb-3 flex items-center gap-2 border-b border-warm-card-border pb-2">
+              <ShoppingCart size={16} className="text-green-400" />
+              <h2 className="text-sm font-medium uppercase tracking-[0.15em] text-green-300">
+                Daily Data
+              </h2>
+              <span className="ml-auto text-[10px] text-warm-muted/60">Today</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {dailyCards.map((s) => (
+                <div key={s.label} className="rounded-lg border border-warm-card-border bg-warm-card px-4 py-3">
+                  <p className="text-[10px] uppercase text-warm-muted/60">{s.label}</p>
+                  <p className={`text-lg font-medium ${s.warn ? 'text-amber-400' : 'text-warm-cream'}`}>{s.value}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       )}
 

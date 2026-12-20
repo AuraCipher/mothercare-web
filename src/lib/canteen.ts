@@ -179,3 +179,15 @@ export type CanteenDailySummary = {
   };
   itemsSoldBreakdown: CanteenDailySummaryItem[];
 };
+
+/** Rolling totals over the N days ending today (inclusive). */
+export type CanteenRangeSummary = {
+  days: number;
+  fromDate: string;
+  toDate: string;
+  totalSales: number | string;
+  cashTotal: number | string;
+  creditTotal: number | string;
+  lossTotal: number | string;
+  saleCount: number;
+};

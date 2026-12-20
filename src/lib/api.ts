@@ -1,6 +1,6 @@
 import config from '@/config';
 import { ApiError } from '@/lib/api-error';
-import { canteenQuery, type CanteenDailySummary } from '@/lib/canteen';
+import { canteenQuery, type CanteenDailySummary, type CanteenRangeSummary } from '@/lib/canteen';
 import { clearAuthStorage, sanitizePostLoginRedirect } from '@/lib/teacher/auth-routing';
 /**
  * Mother Care School — API Client
@@ -1067,6 +1067,11 @@ export const api = {
   getCanteenSummary: (date?: string) =>
     apiRequest<ApiJsonResult<CanteenDailySummary>>(
       `/admin/canteen/summary${canteenQuery({ date: date || new Date().toISOString().slice(0, 10) })}`,
+    ),
+
+  getCanteenRangeSummary: (days = 30) =>
+    apiRequest<ApiJsonResult<CanteenRangeSummary>>(
+      `/admin/canteen/summary/range${canteenQuery({ days: String(days) })}`,
     ),
 
   // ─── Stationary (branch-scoped master + fee-linked assignment) ───
