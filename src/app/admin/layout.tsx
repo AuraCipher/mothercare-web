@@ -13,11 +13,12 @@ import { filterAcademicYearsForAccess } from '@/lib/ay-access';
 import { AyPermissionsProvider } from '@/hooks/use-ay-permissions';
 import {
   LogOut, LayoutDashboard, Building2, Menu, X, DollarSign,
-  ChevronDown, Check, MapPin, Users, GraduationCap, UserPlus, Settings, Calendar, CalendarDays, Send, CheckSquare,
+  ChevronDown, Check, MapPin, Users, GraduationCap, UserPlus, Settings, Calendar, CalendarDays, CheckSquare,
   ClipboardList,
   UtensilsCrossed,
   Package,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 
 /* ── Decode JWT payload client-side (no library needed) ── */
@@ -40,20 +41,38 @@ interface UserData {
   id: string; name: string; role: string; email?: string; branchIds?: string[];
 }
 
-/* ── Admin nav items ── */
-const navItems = [
-  { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/admin/students', icon: Users, label: 'Students' },
-  { href: '/admin/students/operations', icon: Send, label: '── Operations', indent: true },
-  { href: '/admin/teachers', icon: GraduationCap, label: 'Teachers' },
-  { href: '/admin/staff', icon: UserPlus, label: 'Staff' },
-  { href: '/admin/timetable', icon: CalendarDays, label: 'Timetable' },
-  { href: '/admin/attendance', icon: CheckSquare, label: 'Attendance' },
-  { href: '/admin/fees', icon: DollarSign, label: 'Fees' },
-  { href: '/admin/result', icon: ClipboardList, label: 'Result & Grade' },
-  { href: '/admin/canteen', icon: UtensilsCrossed, label: 'Canteen' },
-  { href: '/admin/stationary', icon: Package, label: 'Stationary' },
-  { href: '/admin/expenses', icon: Wallet, label: 'Payments' },
+/* ── Admin nav — grouped by purpose ── */
+type NavItem = {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  children?: { href: string; label: string }[];
+};
+type NavGroup = { label: string; items: NavItem[] };
+
+const navGroups: NavGroup[] = [
+  { label: 'Overview', items: [
+    { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
+  ] },
+  { label: 'People', items: [
+    {
+      href: '/admin/students', icon: Users, label: 'Students',
+      children: [{ href: '/admin/students/operations', label: 'Operations' }],
+    },
+    { href: '/admin/teachers', icon: GraduationCap, label: 'Teachers' },
+    { href: '/admin/staff', icon: UserPlus, label: 'Staff' },
+  ] },
+  { label: 'Academics', items: [
+    { href: '/admin/timetable', icon: CalendarDays, label: 'Timetable' },
+    { href: '/admin/attendance', icon: CheckSquare, label: 'Attendance' },
+    { href: '/admin/result', icon: ClipboardList, label: 'Result & Grade' },
+  ] },
+  { label: 'Finance & Ledgers', items: [
+    { href: '/admin/fees', icon: DollarSign, label: 'Fees' },
+    { href: '/admin/canteen', icon: UtensilsCrossed, label: 'Canteen' },
+    { href: '/admin/stationary', icon: Package, label: 'Stationary' },
+    { href: '/admin/expenses', icon: Wallet, label: 'Expenses' },
+  ] },
 ];
 
 /* ── Layout ── */
@@ -65,6 +84,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [loadingUser, setLoadingUser] = useState(true);
   const [authError, setAuthError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openChildren, setOpenChildren] = useState<Record<string, boolean>>({});
 
   const [branches, setBranches] = useState<BranchMember[]>([]);
   const [activeBranchId, setActiveBranchId] = useState<string | null>(null);
@@ -424,20 +444,65 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
             )}
 
-            <p className="mb-4 text-[10px] font-medium tracking-wider text-warm-muted uppercase">Navigation</p>
-            <div className="space-y-0.5">
-              {navItems.map(item => {
-                const Icon = item.icon;
-                const isIndent = (item as any).indent;
-                const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
-                return (
-                  <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-lg text-xs transition-colors ${isIndent ? 'pl-8 py-1.5' : 'px-3 py-2'} ${active ? 'text-warm-cream bg-warm-accent/10' : 'text-warm-muted hover:bg-warm-card hover:text-warm-cream'}`}>
-                    {isIndent ? null : <Icon size={14} className="text-warm-accent" />}
-                    <span className={isIndent ? 'text-[11px] text-warm-muted/70' : ''}>{item.label.replace('── ', '')}</span>
-                  </a>
-                );
-              })}
+            <div className="space-y-5">
+              {navGroups.map(group => (
+                <div key={group.label}>
+                  <p className="mb-1.5 px-3 text-[10px] font-medium tracking-wider text-warm-muted/50 uppercase">
+                    {group.label}
+                  </p>
+                  <div className="space-y-0.5">
+                    {group.items.map(item => {
+                      const Icon = item.icon;
+                      const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
+                      const expanded = openChildren[item.href] ?? pathname.startsWith(`${item.href}/`);
+                      const linkClass = `group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-accent ${
+                        active ? 'bg-warm-accent/10 text-warm-cream' : 'text-warm-muted hover:bg-warm-card hover:text-warm-cream'
+                      }`;
+                      const iconClass = `transition-colors ${active ? 'text-warm-accent' : 'text-warm-accent/70 group-hover:text-warm-cream'}`;
+
+                      return (
+                        <div key={item.href}>
+                          {item.children ? (
+                            <button type="button" onClick={() => setOpenChildren(prev => ({ ...prev, [item.href]: !expanded }))}
+                              aria-expanded={expanded} className={`${linkClass} w-full`}>
+                              <Icon size={14} className={iconClass} />
+                              <span className="flex-1 text-left">{item.label}</span>
+                              <ChevronDown size={12} className={`text-warm-muted transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                            </button>
+                          ) : (
+                            <a href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? 'page' : undefined} className={linkClass}>
+                              {active && <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-warm-accent" />}
+                              <Icon size={14} className={iconClass} />
+                              <span>{item.label}</span>
+                            </a>
+                          )}
+
+                          {item.children && (
+                            <div className={`grid transition-all duration-200 ${expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                              <div className="overflow-hidden">
+                                <div className="ml-7 mt-0.5 space-y-0.5 border-l border-warm-card-border pl-2">
+                                  {item.children.map(child => {
+                                    const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
+                                    return (
+                                      <a key={child.href} href={child.href} onClick={() => setMenuOpen(false)}
+                                        aria-current={childActive ? 'page' : undefined}
+                                        className={`block rounded-lg px-2 py-1.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-accent ${
+                                          childActive ? 'text-warm-accent' : 'text-warm-muted/70 hover:text-warm-cream'
+                                        }`}>
+                                        {child.label}
+                                      </a>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
