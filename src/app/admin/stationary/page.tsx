@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Boxes, Package, Truck, ReceiptText } from 'lucide-react';
+import { ChevronLeft, Boxes, Package, Truck, ReceiptText, NotebookPen } from 'lucide-react';
 
 const cards = [
   { href: '/admin/stationary/products', icon: Package, label: 'Products', desc: 'Branch catalog with bundle + unit prices', color: 'text-violet-400' },
@@ -17,8 +17,13 @@ export default function StationaryHubPage() {
       <button type="button" onClick={() => router.push('/admin')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
         <ChevronLeft size={14} /> Admin
       </button>
-      <h1 className="text-xl font-light text-warm-cream">Stationary</h1>
-      <p className="mb-6 mt-1 text-xs text-warm-muted">Branch-only products and inventory, with fee-linked student assignment.</p>
+      <div className="mb-8 flex items-center gap-3">
+        <NotebookPen size={24} className="text-warm-accent" />
+        <div>
+          <h1 className="text-xl font-light text-warm-cream">Stationary</h1>
+          <p className="text-xs text-warm-muted">Branch-only products and inventory, with fee-linked student assignment.</p>
+        </div>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {cards.map((c) => {
           const Icon = c.icon;
