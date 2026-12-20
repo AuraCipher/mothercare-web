@@ -462,20 +462,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
                       return (
                         <div key={item.href}>
-                          {item.children ? (
-                            <button type="button" onClick={() => setOpenChildren(prev => ({ ...prev, [item.href]: !expanded }))}
-                              aria-expanded={expanded} className={`${linkClass} w-full`}>
-                              <Icon size={14} className={iconClass} />
-                              <span className="flex-1 text-left">{item.label}</span>
-                              <ChevronDown size={12} className={`text-warm-muted transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                            </button>
-                          ) : (
-                            <a href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? 'page' : undefined} className={linkClass}>
+                          <div className={linkClass}>
+                            <a href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? 'page' : undefined}
+                              className="flex flex-1 items-center gap-2.5">
                               {active && <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-warm-accent" />}
                               <Icon size={14} className={iconClass} />
                               <span>{item.label}</span>
                             </a>
-                          )}
+                            {item.children && (
+                              <button type="button"
+                                onClick={() => setOpenChildren(prev => ({ ...prev, [item.href]: !expanded }))}
+                                aria-expanded={expanded}
+                                aria-label={`Toggle ${item.label} submenu`}
+                                className="rounded p-0.5 text-warm-muted hover:text-warm-cream focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-accent">
+                                <ChevronDown size={12} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                              </button>
+                            )}
+                          </div>
 
                           {item.children && (
                             <div className={`grid transition-all duration-200 ${expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
