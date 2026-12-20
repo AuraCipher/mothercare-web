@@ -114,7 +114,7 @@ export default function TimetableManagePage() {
         <div className="rounded-xl border border-warm-card-border bg-warm-card/30 p-5">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <CalendarDays size={18} className="text-warm-accent" />
+              <CalendarDays size={20} className="text-cyan-400" />
               <h2 className="text-sm font-medium text-warm-cream">Time Tables</h2>
             </div>
             <button onClick={() => { setCreateType('timetable'); setNewName(''); setShowCreateModal(true); }}
@@ -132,7 +132,6 @@ export default function TimetableManagePage() {
                   <div key={t.id} className="relative flex items-center rounded-lg border border-warm-card-border bg-warm-card hover:border-warm-accent/40 transition-colors">
                     <button onClick={() => router.push(`/admin/timetable/grid?id=${t.id}`)}
                       className="flex-1 flex items-center gap-2 p-3 text-left">
-                      <CalendarDays size={15} className="text-warm-accent shrink-0" />
                       <div className="min-w-0">
                         <span className="text-sm text-warm-cream capitalize block truncate">{t.name}</span>
                         <span className={`text-[10px] ${isActive ? 'text-green-400' : 'text-warm-muted/50'}`}>{isActive ? 'Active' : 'Inactive'}</span>
@@ -168,7 +167,7 @@ export default function TimetableManagePage() {
         <div className="rounded-xl border border-warm-card-border bg-warm-card/30 p-5">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <FileText size={18} className="text-warm-accent" />
+              <FileText size={20} className="text-orange-400" />
               <h2 className="text-sm font-medium text-warm-cream">Date Sheets</h2>
             </div>
             <button onClick={() => { setCreateType('datesheet'); setNewName(''); setShowCreateModal(true); }}
@@ -186,7 +185,6 @@ export default function TimetableManagePage() {
                   <div key={t.id} className="relative flex items-center rounded-lg border border-warm-card-border bg-warm-card hover:border-warm-accent/40 transition-colors">
                     <button onClick={() => router.push(`/admin/timetable/datesheet/${t.id}`)}
                       className="flex-1 flex items-center gap-2 p-3 text-left">
-                      <FileText size={15} className="text-warm-accent shrink-0" />
                       <div className="min-w-0">
                         <span className="text-sm text-warm-cream capitalize block truncate">{t.name}</span>
                         <span className={`text-[10px] ${isActive ? 'text-green-400' : 'text-warm-muted/50'}`}>{isActive ? 'Active' : 'Inactive'}</span>
