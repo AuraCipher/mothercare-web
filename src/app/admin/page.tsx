@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { safeErrorMessage } from '@/lib/errors';
 import {
   Users, BookOpen, GraduationCap, ArrowRight,
-  UserPlus, School, ClipboardList, UserCog,
+  UserPlus, School, ClipboardList, UserCog, LayoutDashboard,
 } from 'lucide-react';
 
 interface BranchStats {
@@ -66,11 +66,14 @@ export default function AdminDashboard() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="mb-1 text-xl font-light text-warm-cream">Dashboard</h1>
-        <p className="text-sm text-warm-muted">
-          {branchName ? `${branchName} — Overview of your school campus.` : 'Overview of your school portal.'}
-        </p>
+      <div className="mb-8 flex items-center gap-3">
+        <LayoutDashboard size={24} className="text-warm-accent" />
+        <div>
+          <h1 className="mb-1 text-xl font-light text-warm-cream">Dashboard</h1>
+          <p className="text-sm text-warm-muted">
+            {branchName ? `${branchName} — Overview of your school campus.` : 'Overview of your school portal.'}
+          </p>
+        </div>
       </div>
 
       {/* Admin info banner */}

@@ -350,9 +350,12 @@ export default function TeachersPage() {
     <main className="mx-auto max-w-5xl px-6 py-10">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="mb-1 text-xl font-light text-warm-cream">Teachers</h1>
-          <p className="text-sm text-warm-muted">Manage teaching staff profiles and assignments.</p>
+        <div className="flex items-center gap-3">
+          <GraduationCap size={24} className="text-warm-accent" />
+          <div>
+            <h1 className="mb-1 text-xl font-light text-warm-cream">Teachers</h1>
+            <p className="text-sm text-warm-muted">Manage teaching staff profiles and assignments.</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button

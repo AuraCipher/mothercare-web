@@ -321,9 +321,12 @@ export default function StaffPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="mb-1 text-xl font-light text-warm-cream">Staff</h1>
-          <p className="text-sm text-warm-muted">Manage staff accounts and module access.</p>
+        <div className="flex items-center gap-3">
+          <HardHat size={24} className="text-warm-accent" />
+          <div>
+            <h1 className="mb-1 text-xl font-light text-warm-cream">Staff</h1>
+            <p className="text-sm text-warm-muted">Manage staff accounts and module access.</p>
+          </div>
         </div>
         <div className="flex gap-2">
           <button

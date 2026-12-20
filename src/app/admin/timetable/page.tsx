@@ -105,7 +105,10 @@ export default function TimetableManagePage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
-      <h1 className="mb-8 text-xl font-light text-warm-cream">Schedule Manager</h1>
+      <div className="mb-8 flex items-center gap-3">
+        <CalendarDays size={24} className="text-warm-accent" />
+        <h1 className="text-xl font-light text-warm-cream">Schedule Manager</h1>
+      </div>
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         {/* Time Tables */}
         <div className="rounded-xl border border-warm-card-border bg-warm-card/30 p-5">
