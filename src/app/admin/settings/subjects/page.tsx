@@ -245,7 +245,10 @@ export default function SubjectsPage() {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-medium text-warm-cream">Subjects</h2>
+          <div className="mb-1 flex items-center gap-2">
+            <BookOpen size={16} className="text-green-400" />
+            <h2 className="text-sm font-medium text-warm-cream">Subjects</h2>
+          </div>
           <p className="text-xs text-warm-muted mt-0.5">Manage subjects for the selected academic year.</p>
         </div>
         <button onClick={() => { resetCreate(); setShowCreate(true); }}

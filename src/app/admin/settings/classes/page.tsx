@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { Plus, Trash2, ChevronDown, ChevronRight, GripVertical, BookOpen, Link2, X, Check, Edit3, MessageSquare } from 'lucide-react';
+import { Plus, Trash2, ChevronDown, ChevronRight, GripVertical, BookOpen, Link2, X, Check, Edit3, MessageSquare, Users } from 'lucide-react';
 import { showToast } from '@/components/toast';
 import ConfirmModal from '@/components/confirm-modal';
 
@@ -339,15 +339,15 @@ export default function ClassesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <div>
       {/* Sub-header */}
-      <div className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <BookOpen size={24} className="text-warm-accent" />
-          <div>
-            <h1 className="text-lg font-light text-warm-cream">Classes / Sections</h1>
-            <p className="text-sm text-warm-muted">Manage class groups and their sections.</p>
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <div className="mb-1 flex items-center gap-2">
+            <Users size={16} className="text-violet-400" />
+            <h2 className="text-sm font-medium text-warm-cream">Classes / Sections</h2>
           </div>
+          <p className="text-xs text-warm-muted">Manage class groups and their sections.</p>
         </div>
         <button onClick={() => setShowForm(true)} disabled={isReadOnly} className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${isReadOnly ? 'bg-warm-card-border/30 text-warm-muted/50 cursor-not-allowed' : 'bg-warm-accent text-[#1a1614] hover:bg-[#b39a76]'}`}>
           <Plus size={14} /> {isReadOnly ? 'Read Only' : 'Add Class'}
@@ -667,6 +667,6 @@ export default function ClassesPage() {
         onConfirm={async () => { await confirm.action(); setConfirm(prev => ({ ...prev, open: false })); }}
         onCancel={() => setConfirm(prev => ({ ...prev, open: false }))}
       />
-    </main>
+    </div>
   );
 }

@@ -208,7 +208,10 @@ export default function AcademicYearsPage() {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-medium text-warm-cream">Academic Years</h2>
+          <div className="mb-1 flex items-center gap-2">
+            <Calendar size={16} className="text-yellow-400" />
+            <h2 className="text-sm font-medium text-warm-cream">Academic Years</h2>
+          </div>
           <p className="text-xs text-warm-muted mt-0.5">Active, setup, and paused years. Archived years are managed in the archive bucket.</p>
         </div>
         <div className="flex items-center gap-2">

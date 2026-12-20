@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MessageSquare } from 'lucide-react';
 import { ClassStudentPermissionsPanel } from '@/components/chat/class-student-permissions-panel';
 import { api } from '@/lib/api';
 
@@ -57,7 +57,7 @@ export default function AdminClassChatRolesPage() {
   }, [groupId, router]);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <div>
       <Link
         href="/admin/settings/classes"
         className="mb-4 inline-flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream"
@@ -65,9 +65,12 @@ export default function AdminClassChatRolesPage() {
         <ArrowLeft size={12} /> Back to classes
       </Link>
 
-      <div className="mb-6">
-        <h1 className="text-lg font-light text-warm-cream">Chat roles</h1>
-        <p className="text-sm text-warm-muted">
+      <div className="mb-4">
+        <div className="mb-1 flex items-center gap-2">
+          <MessageSquare size={16} className="text-green-400" />
+          <h2 className="text-sm font-medium text-warm-cream">Chat roles</h2>
+        </div>
+        <p className="text-xs text-warm-muted">
           {groupLabel || 'Class student permissions'} — admin override
         </p>
       </div>
@@ -86,6 +89,6 @@ export default function AdminClassChatRolesPage() {
           readOnly={isReadOnly}
         />
       )}
-    </main>
+    </div>
   );
 }
