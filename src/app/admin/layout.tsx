@@ -353,12 +353,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="flex-1 overflow-y-auto p-4">
             <div className="mb-6 border-b border-warm-card-border pb-4">
               <p className="text-sm font-medium text-warm-cream truncate">{user?.name || 'Loading…'}</p>
-              <p className="mt-0.5 text-[10px] text-warm-muted">{user?.role?.replace('_', ' ')}</p>
+              <p className="mt-0.5 text-[10px] text-warm-cream/70">{user?.role?.replace('_', ' ')}</p>
             </div>
 
             {branches.length > 0 && (
               <div className="mb-6">
-                <p className="mb-2 text-[10px] font-medium tracking-wider text-warm-muted uppercase">Active Branch</p>
+                <p className="mb-2 text-[10px] font-medium tracking-wider text-warm-cream/60 uppercase">Active Branch</p>
                 <div className="relative">
                   <button
                     onClick={() => setBranchDropdownOpen(!branchDropdownOpen)}
@@ -374,13 +374,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <div className="mt-1 rounded-lg border border-warm-card-border bg-[#2d2826] py-1 shadow-xl">
                       {branches.map(b => (
                         <button key={b.branch.id} onClick={() => handleSetActiveBranch(b.branch.id)}
-                          className={`flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors ${activeBranchId === b.branch.id ? 'text-warm-accent' : 'text-warm-muted hover:bg-warm-card hover:text-warm-cream'}`}>
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors ${activeBranchId === b.branch.id ? 'text-warm-accent' : 'text-warm-cream/70 hover:bg-warm-card hover:text-warm-cream'}`}>
                           <div className="flex flex-col items-start text-left">
                             <span className="flex items-center gap-1.5">
                               {activeBranchId === b.branch.id && <Check size={12} className="text-warm-accent shrink-0" />}
                               <span>{b.branch.name}</span>
                             </span>
-                            <span className="mt-0.5 text-[9px] text-warm-muted/60 truncate">{b.branch.code} · {b.role}</span>
+                            <span className="mt-0.5 text-[9px] text-warm-muted/90 truncate">{b.branch.code} · {b.role}</span>
                           </div>
                         </button>
                       ))}
@@ -393,7 +393,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             {academicYears.length > 0 && (
               <div className="mb-6">
-                <p className="mb-2 text-[10px] font-medium tracking-wider text-warm-muted uppercase">Academic Year</p>
+                <p className="mb-2 text-[10px] font-medium tracking-wider text-warm-cream/60 uppercase">Academic Year</p>
                 <div className="relative">
                   <button
                     onClick={() => setAyDropdownOpen(!ayDropdownOpen)}
@@ -418,7 +418,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <div className="mt-1 rounded-lg border border-warm-card-border bg-[#2d2826] py-1 shadow-xl max-h-48 overflow-y-auto">
                       {visibleAcademicYears.map(ay => (
                         <button key={ay.id} onClick={() => handleSetActiveAY(ay.id)}
-                          className={`flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors ${activeAYId === ay.id ? 'text-warm-accent' : 'text-warm-muted hover:bg-warm-card hover:text-warm-cream'}`}>
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors ${activeAYId === ay.id ? 'text-warm-accent' : 'text-warm-cream/70 hover:bg-warm-card hover:text-warm-cream'}`}>
                           <div className="flex flex-col items-start text-left">
                             <span className="flex items-center gap-1.5">
                               {activeAYId === ay.id && <Check size={12} className="text-warm-accent shrink-0" />}
@@ -447,7 +447,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="space-y-5">
               {navGroups.map(group => (
                 <div key={group.label}>
-                  <p className="mb-1.5 px-3 text-[10px] font-medium tracking-wider text-warm-muted/50 uppercase">
+                  <p className="mb-1.5 px-3 text-[10px] font-medium tracking-wider text-warm-cream/60 uppercase">
                     {group.label}
                   </p>
                   <div className="space-y-0.5">
@@ -456,9 +456,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
                       const expanded = openChildren[item.href] ?? pathname.startsWith(`${item.href}/`);
                       const linkClass = `group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-accent ${
-                        active ? 'bg-warm-accent/10 text-warm-cream' : 'text-warm-muted hover:bg-warm-card hover:text-warm-cream'
+                        active ? 'bg-warm-accent/15 text-warm-cream' : 'text-warm-cream/75 hover:bg-warm-card/80 hover:text-warm-cream'
                       }`;
-                      const iconClass = `transition-colors ${active ? 'text-warm-accent' : 'text-warm-accent/70 group-hover:text-warm-cream'}`;
+                      const iconClass = `transition-colors ${active ? 'text-warm-accent' : 'text-warm-accent group-hover:text-warm-cream'}`;
 
                       return (
                         <div key={item.href}>
@@ -487,7 +487,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                       <a key={child.href} href={child.href} onClick={() => setMenuOpen(false)}
                                         aria-current={childActive ? 'page' : undefined}
                                         className={`block rounded-lg px-2 py-1.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-accent ${
-                                          childActive ? 'text-warm-accent' : 'text-warm-muted/70 hover:text-warm-cream'
+                                          childActive ? 'text-warm-accent' : 'text-warm-cream/65 hover:text-warm-cream'
                                         }`}>
                                         {child.label}
                                       </a>
@@ -510,14 +510,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="border-t border-warm-card-border p-3">
             <button
               onClick={handleSignOut}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-warm-muted hover:bg-warm-card hover:text-red transition-colors mb-1"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-warm-cream/70 hover:bg-warm-card/80 hover:text-red transition-colors mb-1"
             >
               <LogOut size={14} /> Sign Out
             </button>
             <a
               href="/admin/settings"
               onClick={() => setMenuOpen(false)}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-warm-muted hover:bg-warm-card hover:text-warm-cream transition-colors"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-warm-cream/70 hover:bg-warm-card/80 hover:text-warm-cream transition-colors"
             >
               <Settings size={14} /> Settings
             </a>
