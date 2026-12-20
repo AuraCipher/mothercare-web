@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, Boxes, Package, Truck, ReceiptText, NotebookPen } from 'lucide-react';
 
 const cards = [
-  { href: '/admin/stationary/products', icon: Package, label: 'Products', desc: 'Branch catalog with bundle + unit prices', color: 'text-violet-400' },
-  { href: '/admin/stationary/inventory', icon: Boxes, label: 'Inventory', desc: 'Stock adjustments and live stock view', color: 'text-blue-400' },
-  { href: '/admin/stationary/suppliers', icon: Truck, label: 'Suppliers', desc: 'Supplier details for stationary purchasing', color: 'text-yellow-400' },
-  { href: '/admin/stationary/sales-records', icon: ReceiptText, label: 'Sales Records', desc: 'Student assignment history linked to fees', color: 'text-green-400' },
+  { href: '/admin/stationary/products', icon: Package, label: 'Products', desc: 'Branch catalog with bundle + unit prices', color: '#a685ff' },
+  { href: '/admin/stationary/inventory', icon: Boxes, label: 'Inventory', desc: 'Stock adjustments and live stock view', color: '#54a2ff' },
+  { href: '/admin/stationary/suppliers', icon: Truck, label: 'Suppliers', desc: 'Supplier details for stationary purchasing', color: '#fac800' },
+  { href: '/admin/stationary/sales-records', icon: ReceiptText, label: 'Sales Records', desc: 'Student assignment history linked to fees', color: '#05df72' },
 ];
 
 export default function StationaryHubPage() {
@@ -30,7 +30,7 @@ export default function StationaryHubPage() {
           return (
             <button key={c.href} type="button" onClick={() => router.push(c.href)}
               className="text-left rounded-xl border border-warm-card-border bg-warm-card p-4 hover:border-warm-accent/50 transition-colors">
-              <Icon size={20} className={`${c.color} mb-2`} />
+              <Icon size={20} className="mb-2" style={{ color: c.color }} />
               <p className="text-sm font-medium text-warm-cream">{c.label}</p>
               <p className="text-[11px] text-warm-muted/60">{c.desc}</p>
             </button>

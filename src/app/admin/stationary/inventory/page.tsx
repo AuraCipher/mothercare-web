@@ -100,7 +100,7 @@ export default function StationaryInventoryPage() {
     <main className="mx-auto max-w-6xl px-6 py-10">
       <button type="button" onClick={() => router.push('/admin/stationary')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream"><ChevronLeft size={14} /> Stationary</button>
       <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
-        <Boxes size={20} className="text-warm-accent" />
+        <Boxes size={20} className="text-blue-400" />
         Stationary Inventory
       </h1>
 

@@ -94,7 +94,7 @@ export default function StationarySuppliersPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
-            <Truck size={20} className="text-warm-accent" />
+            <Truck size={20} className="text-yellow-400" />
             Stationary Suppliers
           </h1>
           <p className="mt-1 text-xs text-warm-muted">Manage supplier profile and contact details</p>
