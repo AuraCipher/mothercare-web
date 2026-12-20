@@ -12,7 +12,7 @@ import { firstAllowedPath, isAdminPortalAllowedForRole, isAyReadOnlyForPath, typ
 import { filterAcademicYearsForAccess } from '@/lib/ay-access';
 import { AyPermissionsProvider } from '@/hooks/use-ay-permissions';
 import {
-  LogOut, BookOpen, LayoutDashboard, Building2, Menu, X, DollarSign,
+  LogOut, LayoutDashboard, Building2, Menu, X, DollarSign,
   ChevronDown, Check, MapPin, Users, GraduationCap, UserPlus, Settings, Calendar, CalendarDays, Send, CheckSquare,
   ClipboardList,
   UtensilsCrossed,
@@ -47,7 +47,6 @@ const navItems = [
   { href: '/admin/students/operations', icon: Send, label: '── Operations', indent: true },
   { href: '/admin/teachers', icon: GraduationCap, label: 'Teachers' },
   { href: '/admin/staff', icon: UserPlus, label: 'Staff' },
-  { href: '/admin/classes', icon: BookOpen, label: 'Classes / Sections' },
   { href: '/admin/timetable', icon: CalendarDays, label: 'Timetable' },
   { href: '/admin/attendance', icon: CheckSquare, label: 'Attendance' },
   { href: '/admin/fees', icon: DollarSign, label: 'Fees' },

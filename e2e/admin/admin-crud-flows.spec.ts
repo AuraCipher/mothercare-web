@@ -40,7 +40,7 @@ test.describe('Admin CRUD flows', () => {
   });
 
   test('classes: list loads with section data', async ({ page }) => {
-    await page.goto('/admin/classes');
+    await page.goto('/admin/settings/classes');
     await expect(page.getByRole('heading', { name: /classes/i })).toBeVisible();
   });
 

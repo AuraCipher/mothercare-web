@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
     forward: vi.fn(),
     refresh: vi.fn(),
   }),
-  usePathname: () => '/admin/classes',
+  usePathname: () => '/admin/settings/classes',
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -50,7 +50,7 @@ const localStorageMock = (() => {
 })();
 Object.defineProperty(window, 'localStorage', { value: localStorageMock });
 
-import ClassesPage from '@/app/admin/classes/page';
+import ClassesPage from '@/app/admin/settings/classes/page';
 
 describe('ClassesPage — rendering', () => {
   beforeEach(() => {

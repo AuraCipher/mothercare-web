@@ -64,7 +64,7 @@ export const ADMIN_LIST_ROUTES: { path: string; heading: string | RegExp }[] = [
   { path: '/admin/students/operations', heading: /operations/i },
   { path: '/admin/teachers', heading: /teachers/i },
   { path: '/admin/staff', heading: /staff/i },
-  { path: '/admin/classes', heading: /classes/i },
+  { path: '/admin/settings/classes', heading: /classes/i },
   { path: '/admin/branches', heading: /branches/i },
   { path: '/admin/fees', heading: /fees/i },
   { path: '/admin/fees/heads', heading: /fee heads|heads/i },

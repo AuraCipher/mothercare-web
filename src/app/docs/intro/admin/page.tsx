@@ -84,7 +84,7 @@ export default function AdminIntroPage() {
             <li><strong>Students</strong> → <code>/admin/students</code></li>
             <li><strong>Teachers</strong> → <code>/admin/teachers</code></li>
             <li><strong>Staff</strong> → <code>/admin/staff</code></li>
-            <li><strong>Classes</strong> → <code>/admin/classes</code></li>
+            <li><strong>Classes</strong> → <code>/admin/settings/classes</code></li>
           </ul>
         </DocStep>
         <DocStep title="Navigate other modules">

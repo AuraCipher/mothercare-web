@@ -13,7 +13,7 @@ export default function AdminClassesPage() {
     >
       <h2>Overview</h2>
       <p>
-        The <strong>Classes</strong> module at <code>/admin/classes</code> defines how students are
+        The <strong>Classes</strong> module at <code>/admin/settings/classes</code> defines how students are
         organized — for example &quot;Class 5 — A&quot;. Each group (section) can have linked subjects,
         teacher assignments, student counts, timetable slots, and mobile chat roles. All data is
         scoped to the <strong>active branch</strong> and <strong>academic year</strong>.
@@ -90,7 +90,7 @@ export default function AdminClassesPage() {
           <tr><td>Expand/collapse</td><td>Show section rows under a class name</td></tr>
           <tr><td>Student count</td><td>Enrolled students in that section for active year</td></tr>
           <tr><td>Link subjects</td><td>Modal — attach catalog subjects to this section</td></tr>
-          <tr><td>Chat roles</td><td>Navigate to <code>/admin/classes/[groupId]/chat-roles</code></td></tr>
+          <tr><td>Chat roles</td><td>Navigate to <code>/admin/settings/classes/[groupId]/chat-roles</code></td></tr>
           <tr><td>Edit</td><td>Rename, sections, arrangement</td></tr>
           <tr><td>Delete</td><td>Remove section if no dependencies</td></tr>
         </tbody>
@@ -238,8 +238,8 @@ export default function AdminClassesPage() {
           <tr><th>Screen</th><th>URL</th></tr>
         </thead>
         <tbody>
-          <tr><td>Classes list</td><td><code>/admin/classes</code></td></tr>
-          <tr><td>Chat roles</td><td><code>/admin/classes/[groupId]/chat-roles</code></td></tr>
+          <tr><td>Classes list</td><td><code>/admin/settings/classes</code></td></tr>
+          <tr><td>Chat roles</td><td><code>/admin/settings/classes/[groupId]/chat-roles</code></td></tr>
           <tr><td>Subjects catalog</td><td><code>/admin/settings/subjects</code></td></tr>
           <tr><td>Enroll students</td><td><code>/admin/students/new</code></td></tr>
         </tbody>

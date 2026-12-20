@@ -60,7 +60,7 @@ export default function AdminDashboard() {
     { label: 'Students', href: '/admin/students', icon: UserPlus, desc: 'Register & manage students' },
     { label: 'Teachers', href: '/admin/teachers', icon: GraduationCap, desc: 'Manage teaching staff' },
     { label: 'Staff', href: '/admin/staff', icon: Users, desc: 'View branch members & roles' },
-    { label: 'Classes', href: '/admin/classes', icon: BookOpen, desc: 'Manage class groups' },
+    { label: 'Classes', href: '/admin/settings/classes', icon: BookOpen, desc: 'Manage class groups' },
   ];
 
   return (

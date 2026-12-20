@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter, usePathname } from 'next/navigation';
-import { Calendar, BookOpen, ArrowLeft, Archive } from 'lucide-react';
+import { Calendar, BookOpen, ArrowLeft, Archive, Users } from 'lucide-react';
 
 const settingItems = [
   { href: '/admin/settings/academic-years', icon: Calendar, label: 'Academic Years' },
   { href: '/admin/settings/archived-years', icon: Archive, label: 'Archive bucket' },
+  { href: '/admin/settings/classes', icon: Users, label: 'Classes / Sections' },
   { href: '/admin/settings/subjects', icon: BookOpen, label: 'Subjects' },
 ];
 
