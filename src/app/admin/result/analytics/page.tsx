@@ -209,7 +209,7 @@ export default function ResultAnalyticsPage() {
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <BarChart3 size={22} className="text-warm-accent" />
+          <BarChart3 size={24} className="text-cyan-400" />
           <div>
             <h1 className="text-xl font-light text-warm-cream">Result Analytics</h1>
             <p className="mt-0.5 text-xs text-warm-muted">Pass/fail, grading, trends across sessions, exams &amp; classes</p>
