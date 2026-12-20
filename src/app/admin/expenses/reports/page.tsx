@@ -38,7 +38,7 @@ export default function ExpensesReportsPage() {
         <ChevronLeft size={14} /> Payments
       </button>
       <div className="mb-6 flex items-center gap-3">
-        <FileText size={20} className="text-warm-accent" />
+        <FileText size={20} className="text-cyan-400" />
         <div>
           <h1 className="text-xl font-light text-warm-cream">Reports & Export</h1>
           <p className="text-xs text-warm-muted">Download CSV exports for payroll, utilities, and other payments</p>
