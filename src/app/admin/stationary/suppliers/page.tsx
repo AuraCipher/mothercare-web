@@ -16,7 +16,6 @@ export default function StationarySuppliersPage() {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', contactNumber: '', note: '' });
   const [saving, setSaving] = useState(false);
 
@@ -30,20 +29,12 @@ export default function StationarySuppliersPage() {
   useEffect(() => { load(); }, []);
 
   const openCreate = () => {
-    setEditingId(null);
     setForm({ name: '', contactNumber: '', note: '' });
-    setModal(true);
-  };
-
-  const openEdit = (s: any) => {
-    setEditingId(s.id);
-    setForm({ name: s.name || '', contactNumber: s.contactNumber || '', note: s.note || '' });
     setModal(true);
   };
 
   const closeModal = () => {
     setModal(false);
-    setEditingId(null);
     setForm({ name: '', contactNumber: '', note: '' });
   };
 
@@ -54,36 +45,18 @@ export default function StationarySuppliersPage() {
     }
     setSaving(true);
     try {
-      if (editingId) {
-        await api.patchStationarySupplier(editingId, {
-          name: form.name.trim(),
-          contactNumber: form.contactNumber.trim() || undefined,
-          note: form.note.trim() || undefined,
-        });
-        showToast('success', 'Supplier updated');
-      } else {
-        await api.createStationarySupplier({
-          name: form.name.trim(),
-          contactNumber: form.contactNumber.trim() || undefined,
-          note: form.note.trim() || undefined,
-        });
-        showToast('success', 'Supplier added');
-      }
+      await api.createStationarySupplier({
+        name: form.name.trim(),
+        contactNumber: form.contactNumber.trim() || undefined,
+        note: form.note.trim() || undefined,
+      });
+      showToast('success', 'Supplier added');
       closeModal();
       load();
     } catch (e: unknown) {
       showToast('error', e instanceof Error ? e.message : 'Failed');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const toggleSupplier = async (s: any) => {
-    try {
-      await api.patchStationarySupplier(s.id, { isActive: !s.isActive });
-      load();
-    } catch (e: unknown) {
-      showToast('error', e instanceof Error ? e.message : 'Failed');
     }
   };
 
@@ -135,14 +108,8 @@ export default function StationarySuppliersPage() {
                     {formatCanteenMoney(s.balanceSupplierOwesUs)}
                   </td>
                   <td className="p-3 text-right">
-                    <button type="button" onClick={() => router.push(`/admin/stationary/suppliers/${s.id}`)} className="mr-3 text-warm-accent hover:underline">
+                    <button type="button" onClick={() => router.push(`/admin/stationary/suppliers/${s.id}`)} className="text-warm-accent hover:underline">
                       View details
-                    </button>
-                    <button type="button" onClick={() => openEdit(s)} className="mr-3 text-warm-accent hover:underline">
-                      Edit
-                    </button>
-                    <button type="button" onClick={() => toggleSupplier(s)} className="text-warm-muted hover:text-warm-cream hover:underline">
-                      {s.isActive ? 'Disable' : 'Enable'}
                     </button>
                   </td>
                 </tr>
@@ -156,7 +123,7 @@ export default function StationarySuppliersPage() {
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-sm rounded-xl border border-warm-card-border bg-[#1a1614] p-5 space-y-3">
-            <h3 className="text-sm font-medium text-warm-cream">{editingId ? 'Edit supplier' : 'New supplier'}</h3>
+            <h3 className="text-sm font-medium text-warm-cream">New supplier</h3>
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -178,7 +145,7 @@ export default function StationarySuppliersPage() {
             />
             <div className="flex gap-2">
               <button type="button" onClick={closeModal} disabled={saving} className="flex-1 rounded-lg border py-2 text-xs text-warm-muted disabled:opacity-50">Cancel</button>
-              <button type="button" onClick={saveSupplier} disabled={saving} className="flex-1 rounded-lg bg-warm-accent py-2 text-xs text-[#1a1614] disabled:opacity-50">{saving ? 'Saving…' : editingId ? 'Update' : 'Save'}</button>
+              <button type="button" onClick={saveSupplier} disabled={saving} className="flex-1 rounded-lg bg-warm-accent py-2 text-xs text-[#1a1614] disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
             </div>
           </div>
         </div>
