@@ -33,13 +33,15 @@ function unitsPerBundleOf(value?: number | null): number {
 
 function parseRestockQuantity(
   product: { unitsPerBundle?: number | null } | undefined,
-  stockBundles: string,
-  stockUnits: string,
+  stockBundles: string | undefined,
+  stockUnits: string | undefined,
 ): number | null {
   if (!product) return null;
   const upb = unitsPerBundleOf(product.unitsPerBundle);
-  const bundles = stockBundles.trim() === '' ? 0 : Number(stockBundles);
-  const units = stockUnits.trim() === '' ? 0 : Number(stockUnits);
+  const bundlesValue = stockBundles ?? '';
+  const unitsValue = stockUnits ?? '';
+  const bundles = bundlesValue.trim() === '' ? 0 : Number(bundlesValue);
+  const units = unitsValue.trim() === '' ? 0 : Number(unitsValue);
 
   if (upb > 1) {
     if (!Number.isInteger(bundles) || bundles < 0 || !Number.isInteger(units) || units < 0) return null;
@@ -48,7 +50,7 @@ function parseRestockQuantity(
     return total > 0 ? total : null;
   }
 
-  if (stockUnits.trim() === '') return null;
+  if (unitsValue.trim() === '') return null;
   if (!Number.isInteger(units) || units <= 0) return null;
   return units;
 }
@@ -57,25 +59,26 @@ function buildRestockItem(
   line: RestockLine,
   product: { id: string; unitsPerBundle?: number | null },
 ) {
-  const quantity = parseRestockQuantity(product, line.stockBundles, line.stockUnits);
+  const normalized = { ...emptyRestockLine(), ...line };
+  const quantity = parseRestockQuantity(product, normalized.stockBundles, normalized.stockUnits);
   if (quantity == null) return null;
 
   let unitCost: number;
   let lineTotal: number;
 
-  if (line.lineTotalPaid.trim() !== '') {
-    lineTotal = Number(line.lineTotalPaid);
+  if (normalized.lineTotalPaid.trim() !== '') {
+    lineTotal = Number(normalized.lineTotalPaid);
     if (!Number.isFinite(lineTotal) || lineTotal < 0) return null;
     unitCost = lineTotal / quantity;
-  } else if (line.unitCost.trim() !== '') {
-    unitCost = Number(line.unitCost);
+  } else if (normalized.unitCost.trim() !== '') {
+    unitCost = Number(normalized.unitCost);
     if (!Number.isFinite(unitCost) || unitCost < 0) return null;
     lineTotal = quantity * unitCost;
   } else {
     return null;
   }
 
-  return { productId: line.productId, quantity, unitCost, lineTotal };
+  return { productId: normalized.productId, quantity, unitCost, lineTotal };
 }
 
 function syncLineCosts(
@@ -83,28 +86,28 @@ function syncLineCosts(
   product: { unitsPerBundle?: number | null } | undefined,
   source: 'unit' | 'total' | 'qty',
 ): RestockLine {
-  const next = { ...line };
-  const quantity = product ? parseRestockQuantity(product, line.stockBundles, line.stockUnits) : null;
+  const next = { ...emptyRestockLine(), ...line };
+  const quantity = product ? parseRestockQuantity(product, next.stockBundles, next.stockUnits) : null;
   if (!quantity) return next;
 
-  if (source === 'unit' && line.unitCost.trim() !== '') {
-    const unitCost = Number(line.unitCost);
+  if (source === 'unit' && next.unitCost.trim() !== '') {
+    const unitCost = Number(next.unitCost);
     if (Number.isFinite(unitCost) && unitCost >= 0) {
       next.lineTotalPaid = String(Math.round(unitCost * quantity * 100) / 100);
     }
-  } else if (source === 'total' && line.lineTotalPaid.trim() !== '') {
-    const total = Number(line.lineTotalPaid);
+  } else if (source === 'total' && next.lineTotalPaid.trim() !== '') {
+    const total = Number(next.lineTotalPaid);
     if (Number.isFinite(total) && total >= 0) {
       next.unitCost = String(Math.round((total / quantity) * 100) / 100);
     }
   } else if (source === 'qty') {
-    if (line.lineTotalPaid.trim() !== '') {
-      const total = Number(line.lineTotalPaid);
+    if (next.lineTotalPaid.trim() !== '') {
+      const total = Number(next.lineTotalPaid);
       if (Number.isFinite(total) && total >= 0) {
         next.unitCost = String(Math.round((total / quantity) * 100) / 100);
       }
-    } else if (line.unitCost.trim() !== '') {
-      const unitCost = Number(line.unitCost);
+    } else if (next.unitCost.trim() !== '') {
+      const unitCost = Number(next.unitCost);
       if (Number.isFinite(unitCost) && unitCost >= 0) {
         next.lineTotalPaid = String(Math.round(unitCost * quantity * 100) / 100);
       }
@@ -241,7 +244,8 @@ export default function StationarySupplierDetailPage() {
   const productIds = new Set(activeProducts.map((p) => p.id));
   const productMap = new Map(activeProducts.map((p) => [p.id, p]));
 
-  const parsedRestockLines = restockLines.map((line) => {
+  const parsedRestockLines = restockLines.map((rawLine) => {
+    const line = { ...emptyRestockLine(), ...rawLine };
     const product = line.productId ? productMap.get(line.productId) : undefined;
     const built = product ? buildRestockItem(line, product) : null;
     return { line, product, built };
@@ -350,7 +354,7 @@ export default function StationarySupplierDetailPage() {
 
             const patchLine = (patch: Partial<RestockLine>, syncSource?: 'unit' | 'total' | 'qty') => {
               const next = [...restockLines];
-              let updated = { ...next[i], ...patch };
+              let updated = { ...emptyRestockLine(), ...next[i], ...patch };
               if (syncSource) updated = syncLineCosts(updated, productMap.get(updated.productId), syncSource);
               next[i] = updated;
               setRestockLines(next);
