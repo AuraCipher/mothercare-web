@@ -36,97 +36,99 @@ export type ReceiptLine = {
 
 export type ReceiptTemplateType = 'FIRST' | 'ARREARS' | 'CONTINUATION';
 
+/**
+ * Monochrome receipt chrome.
+ * Black ink on white paper only — no chromatic colors, no tinted backgrounds.
+ * Every rule is safe with "print background graphics" turned off.
+ */
 export const RECEIPT_STYLES = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    color: #1a1a1a;
+    color: #000;
     padding: 0;
     background: #fff;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .receipt { max-width: 820px; margin: 0 auto; padding: 32px; }
+  .receipt { max-width: 820px; margin: 0 auto; padding: 32px; background: #fff; color: #000; }
 
-  .header { text-align: center; padding-bottom: 20px; border-bottom: 3px double #c8a96e; margin-bottom: 20px; }
-  .header h1 { font-size: 22px; font-weight: 700; color: #1a1a1a; letter-spacing: 1px; text-transform: uppercase; }
-  .header .sub { font-size: 11px; color: #666; margin-top: 4px; }
-  .header .contact { font-size: 10px; color: #888; margin-top: 2px; }
+  .header { text-align: center; padding-bottom: 20px; border-bottom: 3px double #000; margin-bottom: 20px; }
+  .header h1 { font-size: 22px; font-weight: 700; color: #000; letter-spacing: 1px; text-transform: uppercase; }
+  .header .sub { font-size: 11px; color: #000; margin-top: 4px; }
+  .header .contact { font-size: 10px; color: #000; margin-top: 2px; }
 
-  .receipt-title { text-align: center; margin-bottom: 20px; }
-  .receipt-title h2 { font-size: 16px; font-weight: 600; color: #333; text-transform: uppercase; letter-spacing: 2px; border: 1px solid #c8a96e; display: inline-block; padding: 4px 24px; border-radius: 2px; }
-  .template-badge { display: inline-block; margin-left: 8px; font-size: 9px; background: #f5efe6; color: #8b6914; padding: 2px 8px; border-radius: 10px; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.5px; }
-  .paid-badge { display: inline-block; background: #16a34a; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 2px; letter-spacing: 1px; text-transform: uppercase; margin-left: 8px; }
-
-  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 12px 16px; background: #f8f6f3; border-left: 4px solid #c8a96e; font-size: 12px; }
-  .meta-row strong { color: #c8a96e; font-size: 14px; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 12px 16px; background: #fff; border: 1px solid #000; font-size: 12px; color: #000; }
+  .meta-row strong { color: #000; font-size: 14px; }
 
   .info-grid { display: grid; gap: 12px; margin-bottom: 20px; }
   .info-grid.cols-2 { grid-template-columns: 1fr 1fr; }
   .info-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
-  .info-card { padding: 10px 14px; background: #fafafa; border: 1px solid #e8e4df; border-radius: 4px; }
-  .info-card .label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #999; margin-bottom: 2px; }
-  .info-card .value { font-size: 13px; color: #1a1a1a; font-weight: 500; }
+  .info-card { padding: 10px 14px; background: #fff; border: 1px solid #000; border-radius: 2px; }
+  .info-card .label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #000; margin-bottom: 2px; }
+  .info-card .value { font-size: 13px; color: #000; font-weight: 500; }
 
-  .section-title { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 8px; margin-top: 20px; padding-bottom: 4px; border-bottom: 1px solid #e0d8cc; }
+  .section-title { font-size: 13px; font-weight: 700; color: #000; margin-bottom: 8px; margin-top: 20px; padding-bottom: 4px; border-bottom: 1px solid #000; }
   .section-title:first-of-type { margin-top: 0; }
-  .section-title .months-badge { font-size: 10px; font-weight: 400; color: #888; margin-left: 6px; }
-  .section-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #888; margin: 10px 0 6px; }
+  .section-title .months-badge { font-size: 10px; font-weight: 400; color: #000; margin-left: 6px; }
+  .section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000; margin: 10px 0 6px; }
   .section-label:first-child { margin-top: 0; }
 
   table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 12px; }
-  thead th { background: #c8a96e; color: #fff; padding: 7px 12px; text-align: left; font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  thead th { background: #fff; color: #000; border-top: 1px solid #000; border-bottom: 2px solid #000; padding: 7px 12px; text-align: left; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tbody td { padding: 6px 12px; border-bottom: 1px solid #eee; }
-  tbody tr:nth-child(even) { background: #fafafa; }
-  tbody .sub-extra td { color: #d97706; }
-  tbody .total-row td { padding: 8px 12px; font-weight: 700; border-top: 2px solid #c8a96e; border-bottom: 2px solid #c8a96e; background: #f8f6f3; }
-  .paid { color: #16a34a; }
-  .due { color: #b91c1c; }
-  .rem { color: #888; font-size: 11px; }
+  tbody td { padding: 6px 12px; color: #000; border-bottom: 1px solid #999; }
+  tbody tr:nth-child(even) { background: #fff; }
+  tbody .sub-extra td { color: #000; font-style: italic; }
+  tbody .total-row td { padding: 8px 12px; font-weight: 700; color: #000; border-top: 2px solid #000; border-bottom: 2px solid #000; background: #fff; }
+  .paid, .due, .rem { color: #000; }
+  .rem { font-size: 11px; }
 
-  .student-block { margin-bottom: 20px; border: 1px solid #e8e4df; border-radius: 6px; overflow: hidden; }
-  .student-header { background: #c8a96e; color: #fff; padding: 8px 14px; font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; }
+  .student-block { margin-bottom: 20px; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
+  .student-header { background: #fff; color: #000; border-bottom: 1px solid #000; padding: 8px 14px; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
   .student-body { padding: 12px 14px; }
-  .student-total { display: flex; justify-content: space-between; padding: 8px 0 0; border-top: 1px dashed #ddd; font-size: 11px; font-weight: 600; margin-top: 6px; }
+  .student-total { display: flex; justify-content: space-between; padding: 8px 0 0; border-top: 1px dashed #000; font-size: 11px; font-weight: 700; color: #000; margin-top: 6px; }
 
-  .summary-block { margin-top: 16px; padding: 14px 16px; background: #f8f6f3; border: 1px solid #e8e4df; border-radius: 6px; }
-  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 12px; }
-  .summary-row .lbl { color: #555; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px; }
-  .summary-row .val { font-size: 14px; font-weight: 600; color: #1a1a1a; }
-  .summary-row .val.green { color: #16a34a; }
-  .summary-row.total { font-size: 14px; font-weight: 700; border-top: 2px solid #c8a96e; margin-top: 8px; padding-top: 10px; }
-  .summary-divider { height: 1px; background: #e0d8cc; margin: 4px 0; }
-  .words { font-size: 11px; color: #555; font-style: italic; margin-top: 10px; text-align: center; }
+  .summary-block { margin-top: 16px; padding: 14px 16px; background: #fff; border: 1px solid #000; border-radius: 2px; }
+  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 12px; color: #000; }
+  .summary-row .lbl { color: #000; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px; }
+  .summary-row .val { font-size: 14px; font-weight: 700; color: #000; }
+  .summary-row .val.green { color: #000; }
+  .summary-row.total { font-size: 14px; font-weight: 700; border-top: 2px solid #000; margin-top: 8px; padding-top: 10px; }
+  .summary-divider { height: 1px; background: #000; margin: 4px 0; }
+  .words { font-size: 11px; color: #000; font-style: italic; margin-top: 10px; text-align: center; }
 
-  .balance-block { margin: 12px 0 0; padding: 14px 16px; border-radius: 6px; }
-  .balance-block.cleared { background: #f0fdf4; border: 1px solid #86efac; }
-  .balance-block.due { background: #fef2f2; border: 1px solid #fca5a5; }
-  .balance-block .balance-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
-  .balance-block .balance-label.cleared-label { color: #16a34a; }
-  .balance-block .balance-label.due-label { color: #dc2626; }
-  .balance-block .balance-value { font-size: 20px; font-weight: 700; }
-  .balance-block .balance-value.cleared-val { color: #15803d; }
-  .balance-block .balance-value.due-val { color: #b91c1c; }
+  .balance-block { margin: 12px 0 0; padding: 14px 16px; border: 1px solid #000; border-radius: 2px; background: #fff; }
+  .balance-block.cleared, .balance-block.due { background: #fff; border: 1px solid #000; }
+  .balance-block .balance-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; color: #000; }
+  .balance-block .balance-label.cleared-label, .balance-block .balance-label.due-label { color: #000; }
+  .balance-block .balance-value { font-size: 20px; font-weight: 700; color: #000; }
+  .balance-block .balance-value.cleared-val, .balance-block .balance-value.due-val { color: #000; }
 
-  .pay-details { display: flex; gap: 20px; margin: 16px 0 0; font-size: 11px; color: #555; }
-  .pay-details span strong { color: #1a1a1a; }
+  .pay-details { display: flex; gap: 20px; margin: 16px 0 0; font-size: 11px; color: #000; }
+  .pay-details span strong { color: #000; }
 
-  .signatures { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee; }
+  .signatures { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 16px; border-top: 1px solid #000; }
   .signatures .sig-block { text-align: center; min-width: 150px; }
-  .signatures .sig-block .line { border-top: 1px solid #333; width: 150px; margin: 28px auto 4px; }
-  .signatures .sig-block .sig-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+  .signatures .sig-block .line { border-top: 1px solid #000; width: 150px; margin: 28px auto 4px; }
+  .signatures .sig-block .sig-label { font-size: 10px; color: #000; text-transform: uppercase; letter-spacing: 0.5px; }
 
-  .tear-off { margin-top: 24px; border-top: 2px dashed #ccc; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; }
-  .tear-off .copy-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #999; }
-  .tear-off .tear-receipt-no { font-size: 12px; font-weight: 600; color: #333; }
+  .tear-off { margin-top: 24px; border-top: 2px dashed #000; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .tear-off .copy-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #000; }
+  .tear-off .tear-receipt-no { font-size: 12px; font-weight: 700; color: #000; }
   .tear-off .barcode-wrap svg { max-width: 200px; height: auto; }
 
-  .footer { text-align: center; margin-top: 20px; font-size: 9px; color: #aaa; border-top: 1px solid #eee; padding-top: 12px; }
-  .footer .thank { font-size: 11px; color: #c8a96e; font-weight: 500; margin-bottom: 4px; }
+  .footer { text-align: center; margin-top: 20px; font-size: 9px; color: #000; border-top: 1px solid #000; padding-top: 12px; }
+  .footer .thank { font-size: 11px; color: #000; font-weight: 700; margin-bottom: 4px; }
 
   @media print {
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body, .receipt, .header, .meta-row, .info-card, table, thead th, tbody td,
+    .student-block, .student-header, .summary-block, .balance-block,
+    .signatures, .tear-off, .footer {
+      background: #fff !important;
+      color: #000 !important;
+      border-color: #000 !important;
+    }
     @page { margin: 10mm 10mm; size: A4 portrait; }
     .receipt { page-break-inside: avoid; }
     .no-print { display: none; }
@@ -211,14 +213,14 @@ export function renderSummaryBlock(opts: {
 
   if (opts.allocationRows && opts.allocationRows.length > 0) {
     for (const a of opts.allocationRows) {
-      html += `<div class="summary-row" style="padding:2px 0"><span class="lbl" style="font-size:10px;color:#888">${a.label}</span><span class="val green" style="font-size:12px">${fmtPaise(a.amountPaise)}</span></div>`;
+      html += `<div class="summary-row" style="padding:2px 0"><span class="lbl" style="font-size:10px">${a.label}</span><span class="val green" style="font-size:12px">${fmtPaise(a.amountPaise)}</span></div>`;
     }
   }
 
   html += `<div class="balance-block ${cleared ? 'cleared' : 'due'}">
       <div class="balance-label ${cleared ? 'cleared-label' : 'due-label'}">${balanceLabel}</div>
       <div class="balance-value ${cleared ? 'cleared-val' : 'due-val'}">
-        ${cleared ? '✅ CLEARED' : fmtPaise(opts.balanceRemainingPaise) + ' PKR'}
+        ${cleared ? '✓ CLEARED' : fmtPaise(opts.balanceRemainingPaise) + ' PKR'}
       </div>
     </div>`;
 
@@ -269,7 +271,7 @@ export function barcodeScript(barcodeId: string, receiptNumber: string): string 
 <script>
   JsBarcode("#${safeId}", "${safeNum}", {
     format: "CODE128", width: 1.5, height: 40, displayValue: false,
-    background: "transparent", lineColor: "#1a1a1a", margin: 0
+    background: "transparent", lineColor: "#000000", margin: 0
   });
 </script>`;
 }

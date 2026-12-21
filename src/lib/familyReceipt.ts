@@ -96,7 +96,7 @@ function renderStudentBlock(data: FamilyReceiptData, s: FamilyReceiptStudent): s
   </div>`;
 
   if (showRemaining && s.balanceAfterPaise > 0) {
-    body += `<div class="student-total" style="font-weight:400;color:#888"><span>Balance remaining</span><span class="due">${fmtPaise(s.balanceAfterPaise)} PKR</span></div>`;
+    body += `<div class="student-total" style="font-weight:400"><span>Balance remaining</span><span class="due">${fmtPaise(s.balanceAfterPaise)} PKR</span></div>`;
   }
 
   return `<div class="student-block">
@@ -121,7 +121,7 @@ export function buildFamilyReceiptHtml(data: FamilyReceiptData): string {
   ${renderMetaRow(data.receiptNumber, dateStr)}
   <div class="info-grid cols-3">
     <div class="info-card"><div class="label">Family</div><div class="value">${data.familyName}</div></div>
-    <div class="info-card"><div class="label">Father / Contact</div><div class="value">${data.fatherName || '—'}${data.phone ? '<br><span style="font-size:11px;color:#888">' + data.phone + '</span>' : ''}</div></div>
+    <div class="info-card"><div class="label">Father / Contact</div><div class="value">${data.fatherName || '—'}${data.phone ? '<br><span style="font-size:11px">' + data.phone + '</span>' : ''}</div></div>
     <div class="info-card"><div class="label">Students</div><div class="value">${data.students.length} in this payment</div></div>
   </div>
   ${data.students.map(s => renderStudentBlock(data, s)).join('')}
