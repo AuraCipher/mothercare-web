@@ -1111,6 +1111,23 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  getStationaryReturnReasons: () =>
+    apiRequest<ApiJsonResult<any[]>>(`/admin/stationary/return-reasons${canteenQuery()}`),
+  createStationaryReturnReason: (name: string) =>
+    apiRequest(`/admin/stationary/return-reasons${canteenQuery()}`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  getStationarySupplierReturns: (supplierId: string) =>
+    apiRequest<ApiJsonResult<any[]>>(
+      `/admin/stationary/suppliers/${supplierId}/returns${canteenQuery()}`,
+    ),
+  createStationarySupplierReturn: (data: Record<string, unknown>) =>
+    apiRequest(`/admin/stationary/supplier-returns${canteenQuery()}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
   createStationaryRestock: (data: Record<string, unknown>) =>
     apiRequest(`/admin/stationary/restock-purchases${canteenQuery()}`, {
       method: 'POST',

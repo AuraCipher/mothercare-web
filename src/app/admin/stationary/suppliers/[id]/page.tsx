@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Package, Plus, Truck, Wallet } from 'lucide-react';
+import { Package, Plus, RotateCcw, Truck, Wallet } from 'lucide-react';
 import { api } from '@/lib/api';
+import { ApiError } from '@/lib/api-error';
+import { friendlyErrorMessage } from '@/lib/errors';
 import { formatCanteenDateTime, formatCanteenMoney } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
 import HierarchyBackButton from '@/components/hierarchy-back-button';
@@ -125,14 +127,116 @@ function stockLabel(product: any, bundles: string, units: string) {
   return `${b * upb + u} units (${b} bundle${b === 1 ? '' : 's'} · ${u} units)`;
 }
 
+type StationaryReturnReason = { id: string; name: string; isActive?: boolean };
+type StationarySupplierReturnItem = {
+  id?: string;
+  productId: string;
+  returnedBundles: number;
+  returnedUnits: number;
+  quantity: number;
+  unitCost: number | string;
+  lineTotal: number | string;
+  product?: { id: string; name: string } | null;
+};
+type StationarySupplierReturn = {
+  id: string;
+  supplierId: string;
+  reasonSnapshot: string;
+  reason?: StationaryReturnReason | null;
+  returnDate: string;
+  totalReturnAmount: number | string;
+  note?: string | null;
+  idempotencyKey?: string | null;
+  items: StationarySupplierReturnItem[];
+  createdBy?: { id: string; name: string } | null;
+};
+
+type ReturnLine = {
+  productId: string;
+  bundles: string;
+  units: string;
+  unitCost: string;
+  lineTotal: string;
+  /** Which money field the user last edited — kept stable when qty changes. */
+  costSource: 'unit' | 'total';
+};
+
+const emptyReturnLine = (): ReturnLine => ({
+  productId: '', bundles: '', units: '', unitCost: '', lineTotal: '', costSource: 'unit',
+});
+
+const asRestockLine = (line: ReturnLine): RestockLine => ({
+  productId: line.productId,
+  stockBundles: line.bundles,
+  stockUnits: line.units,
+  unitCost: line.unitCost,
+  lineTotalPaid: line.lineTotal,
+});
+
+const asReturnLine = (line: RestockLine, costSource: 'unit' | 'total' = 'unit'): ReturnLine => ({
+  productId: line.productId,
+  bundles: line.stockBundles,
+  units: line.stockUnits,
+  unitCost: line.unitCost,
+  lineTotal: line.lineTotalPaid,
+  costSource,
+});
+
+function syncReturnCosts(line: ReturnLine, product: any, source: 'unit' | 'total' | 'qty') {
+  const effective: 'unit' | 'total' = source === 'qty' ? line.costSource : source;
+  return asReturnLine(syncLineCosts(asRestockLine(line), product, effective), effective);
+}
+
+function buildReturnItem(line: ReturnLine, product: { id: string; unitsPerBundle?: number | null }) {
+  const quantity = parseRestockQuantity(product, line.bundles, line.units);
+  if (quantity == null) return null;
+
+  let unitCost: number;
+  let lineTotal: number;
+  if (line.lineTotal.trim() !== '') {
+    lineTotal = Number(line.lineTotal);
+    if (!Number.isFinite(lineTotal) || lineTotal < 0) return null;
+    unitCost = lineTotal / quantity;
+  } else if (line.unitCost.trim() !== '') {
+    unitCost = Number(line.unitCost);
+    if (!Number.isFinite(unitCost) || unitCost < 0) return null;
+    lineTotal = quantity * unitCost;
+  } else {
+    return null;
+  }
+
+  return {
+    productId: line.productId,
+    returnedBundles: line.bundles.trim() === '' ? 0 : Number(line.bundles),
+    returnedUnits: line.units.trim() === '' ? 0 : Number(line.units),
+    quantity,
+    unitCost,
+    lineTotal: Math.round(lineTotal * 100) / 100,
+  };
+}
+
+function productStock(product: any) {
+  return Number(product.stockBundles || 0) * unitsPerBundleOf(product.unitsPerBundle)
+    + Number(product.stockUnits || 0);
+}
+
 export default function StationarySupplierDetailPage() {
   const params = useParams();
   const id = params.id as string;
   const [detail, setDetail] = useState<any>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activePanel, setActivePanel] = useState<'orders' | 'payments' | 'restock' | 'pay'>('orders');
+  const [activePanel, setActivePanel] = useState<'orders' | 'payments' | 'returns' | 'restock' | 'pay'>('orders');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'orders' | 'returns'>('all');
   const [restockLines, setRestockLines] = useState<RestockLine[]>([emptyRestockLine()]);
+  const [returnLines, setReturnLines] = useState<ReturnLine[]>([emptyReturnLine()]);
+  const [returnReasons, setReturnReasons] = useState<StationaryReturnReason[]>([]);
+  const [reasonId, setReasonId] = useState('');
+  const [newReason, setNewReason] = useState('');
+  const [returnNote, setReturnNote] = useState('');
+  const [returnSubmitting, setReturnSubmitting] = useState(false);
+  const returnSubmittingRef = useRef(false);
+  const returnIdemRef = useRef<string | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [payNote, setPayNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -142,10 +246,15 @@ export default function StationarySupplierDetailPage() {
   const load = useCallback(() => {
     if (!id) return;
     setLoading(true);
-    Promise.all([api.getStationarySupplierDetail(id), api.getStationaryProducts(false)])
-      .then(([d, p]) => {
+    Promise.all([
+      api.getStationarySupplierDetail(id),
+      api.getStationaryProducts(false),
+      api.getStationaryReturnReasons(),
+    ])
+      .then(([d, p, reasons]) => {
         setDetail(d.data);
         setProducts(p.data || []);
+        setReturnReasons(reasons.data || []);
       })
       .catch((e) => showToast('error', e.message))
       .finally(() => setLoading(false));
@@ -213,6 +322,85 @@ export default function StationarySupplierDetailPage() {
     }
   };
 
+  const newReturnIdempotencyKey = (): string => {
+    if (typeof crypto !== 'undefined') {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+    throw new Error('Secure random generator unavailable in this browser.');
+  };
+  const getReturnIdemKey = () => {
+    if (!returnIdemRef.current) returnIdemRef.current = newReturnIdempotencyKey();
+    return returnIdemRef.current;
+  };
+
+  const submitReturn = async () => {
+    if (returnSubmittingRef.current) return;
+
+    const items = parsedReturnLines
+      .filter((r) => r.built != null && !r.overStock)
+      .map((r) => ({
+        productId: r.built!.productId,
+        returnedBundles: r.built!.returnedBundles,
+        returnedUnits: r.built!.returnedUnits,
+        unitCost: r.built!.unitCost,
+      }));
+
+    if (!items.length) {
+      showToast('error', 'Select a product, quantity and cost for the return');
+      return;
+    }
+    if (returnOverStock) {
+      showToast('error', `Only ${returnOverStock.available} units in stock — cannot return ${returnOverStock.built!.quantity}`);
+      return;
+    }
+    const seen = new Set<string>();
+    for (const item of items) {
+      if (seen.has(item.productId)) {
+        showToast('error', 'Same product cannot appear twice — combine quantities');
+        return;
+      }
+      seen.add(item.productId);
+    }
+    if (!reasonId && !newReason.trim()) {
+      showToast('error', 'Select or enter a return reason');
+      return;
+    }
+
+    returnSubmittingRef.current = true;
+    setReturnSubmitting(true);
+    let outcome: 'success' | 'terminal' | 'uncertain' = 'uncertain';
+    try {
+      await api.createStationarySupplierReturn({
+        supplierId: id,
+        items,
+        ...(reasonId === '__new__' ? { reasonName: newReason.trim() } : { reasonId: reasonId || undefined }),
+        note: returnNote.trim() || undefined,
+        idempotencyKey: getReturnIdemKey(),
+      });
+      outcome = 'success';
+      showToast('success', 'Return recorded');
+      setReturnLines([emptyReturnLine()]);
+      setReasonId('');
+      setNewReason('');
+      setReturnNote('');
+      load();
+      setActivePanel('orders');
+    } catch (e: unknown) {
+      outcome = e instanceof ApiError && e.isUncertain ? 'uncertain' : 'terminal';
+      showToast('error', friendlyErrorMessage(e));
+    } finally {
+      returnSubmittingRef.current = false;
+      setReturnSubmitting(false);
+      if (outcome !== 'uncertain') returnIdemRef.current = null;
+    }
+  };
+
   const recordPayment = async (amount?: number) => {
     const paid = amount ?? Number(payAmount);
     if (!paid || paid <= 0) return showToast('error', 'Enter a valid amount');
@@ -238,7 +426,7 @@ export default function StationarySupplierDetailPage() {
   if (loading) return <main className="mx-auto max-w-5xl px-6 py-10"><div className="h-48 animate-pulse rounded-xl bg-warm-card" /></main>;
   if (!detail) return <main className="mx-auto max-w-5xl px-6 py-10"><p className="text-sm text-warm-muted">Supplier not found</p></main>;
 
-  const { supplier, stats, purchases, payments } = detail;
+  const { supplier, stats, purchases, payments, returns = [] } = detail;
   const owed = Number(stats.remainingOwed || 0);
   const activeProducts = products.filter((p) => p.isActive !== false);
   const productIds = new Set(activeProducts.map((p) => p.id));
@@ -252,6 +440,46 @@ export default function StationarySupplierDetailPage() {
   });
   const hasValidRestockLine = parsedRestockLines.some((r) => r.built != null);
   const orderGrandTotal = parsedRestockLines.reduce((sum, r) => sum + (r.built?.lineTotal ?? 0), 0);
+
+  const parsedReturnLines = returnLines.map((rawLine) => {
+    const line = { ...emptyReturnLine(), ...rawLine };
+    const product = line.productId ? productMap.get(line.productId) : undefined;
+    const built = product ? buildReturnItem(line, product) : null;
+    const available = product ? productStock(product) : 0;
+    return { line, product, built, available, overStock: built != null && built.quantity > available };
+  });
+  const returnOverStock = parsedReturnLines.find((r) => r.overStock);
+  const returnGrandTotal = parsedReturnLines.reduce((sum, r) => sum + (r.built?.lineTotal ?? 0), 0);
+  const hasValidReturnLine = parsedReturnLines.some((r) => r.built != null && !r.overStock);
+
+  type HistoryRow = {
+    id: string;
+    kind: 'order' | 'return';
+    date: string;
+    items: string;
+    by?: string;
+    amount: number | string;
+  };
+  const historyRows: HistoryRow[] = [
+    ...purchases.map((p: any) => ({
+      id: `order-${p.id}`,
+      kind: 'order' as const,
+      date: p.purchaseDate,
+      items: (p.items || []).map((i: any) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', '),
+      by: p.createdBy?.name,
+      amount: p.totalCost,
+    })),
+    ...returns.map((r: any) => ({
+      id: `return-${r.id}`,
+      kind: 'return' as const,
+      date: r.returnDate,
+      items: (r.items || []).map((i: any) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', '),
+      by: r.createdBy?.name,
+      amount: r.totalReturnAmount,
+    })),
+  ]
+    .filter((row) => historyFilter === 'all' || (historyFilter === 'orders' ? row.kind === 'order' : row.kind === 'return'))
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
@@ -271,6 +499,7 @@ export default function StationarySupplierDetailPage() {
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setEditProfile((v) => !v)} className="rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-cream">Edit details</button>
           <button type="button" onClick={() => setActivePanel('restock')} className="inline-flex items-center gap-1.5 rounded-lg bg-warm-accent px-4 py-2 text-xs font-medium text-[#1a1614]"><Package size={14} /> New order</button>
+          <button type="button" onClick={() => setActivePanel('returns')} className="inline-flex items-center gap-1.5 rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-cream"><RotateCcw size={14} /> Return items</button>
           <button type="button" onClick={() => setActivePanel('pay')} className="inline-flex items-center gap-1.5 rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-cream"><Wallet size={14} /> Record payment</button>
         </div>
       </div>
@@ -288,9 +517,10 @@ export default function StationarySupplierDetailPage() {
         </section>
       )}
 
-      <div className="mb-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="mb-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
           { label: 'Total purchased', value: formatCanteenMoney(stats.totalPurchased), sub: `${stats.purchaseCount} orders` },
+          { label: 'Total returned', value: formatCanteenMoney(stats.totalReturns || 0), sub: `${stats.returnCount || 0} returns` },
           { label: 'Total paid', value: formatCanteenMoney(stats.totalPaid), sub: `${stats.paymentCount} payments` },
           { label: 'We owe (remaining)', value: formatCanteenMoney(owed), warn: owed > 0 },
           { label: 'They owe us', value: formatCanteenMoney(stats.theyOweUs), warn: Number(stats.theyOweUs || 0) > 0 },
@@ -316,10 +546,34 @@ export default function StationarySupplierDetailPage() {
 
       {activePanel === 'orders' && (
         <section className="rounded-xl border border-warm-card-border overflow-hidden">
-          {purchases.length === 0 ? <p className="p-6 text-sm text-warm-muted">No restock orders yet.</p> : (
+          <div className="flex flex-wrap items-center gap-2 border-b border-warm-card-border bg-warm-card/60 px-3 py-2">
+            {([['all', 'All'], ['orders', 'Orders'], ['returns', 'Return']] as const).map(([key, label]) => (
+              <button key={key} type="button" onClick={() => setHistoryFilter(key)}
+                className={`rounded-lg px-3 py-1.5 text-xs transition-colors ${historyFilter === key ? 'bg-warm-accent/15 text-warm-accent' : 'text-warm-muted hover:text-warm-cream'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {historyRows.length === 0 ? (
+            <p className="p-6 text-sm text-warm-muted">No orders or returns recorded yet.</p>
+          ) : (
             <table className="w-full text-xs">
-              <thead><tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted"><th className="p-3">Date</th><th className="p-3">Items</th><th className="p-3">Recorded by</th><th className="p-3 text-right">Total</th></tr></thead>
-              <tbody>{purchases.map((p: any) => <tr key={p.id} className="border-b border-warm-card-border/50"><td className="p-3 text-warm-cream whitespace-nowrap">{formatCanteenDateTime(p.purchaseDate)}</td><td className="p-3 text-warm-muted">{(p.items || []).map((i: any) => `${i.product?.name ?? 'Item'} ×${i.quantity}`).join(', ')}</td><td className="p-3 text-warm-muted">{p.createdBy?.name || '—'}</td><td className="p-3 text-right font-medium text-warm-cream">{formatCanteenMoney(p.totalCost)}</td></tr>)}</tbody>
+              <thead><tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted"><th className="p-3">Date</th><th className="p-3">Type</th><th className="p-3">Items</th><th className="p-3">Recorded by</th><th className="p-3 text-right">Amount</th></tr></thead>
+              <tbody>
+                {historyRows.map((row) => (
+                  <tr key={row.id} className="border-b border-warm-card-border/50">
+                    <td className="p-3 text-warm-cream whitespace-nowrap">{formatCanteenDateTime(row.date)}</td>
+                    <td className="p-3">
+                      <span className={`rounded border px-2 py-0.5 text-[10px] ${row.kind === 'order' ? 'border-green-900/40 bg-green-500/10 text-green-300' : 'border-red-500/30 bg-red-500/10 text-red-300'}`}>
+                        {row.kind === 'order' ? 'Order' : 'Return'}
+                      </span>
+                    </td>
+                    <td className="p-3 text-warm-muted">{row.items}</td>
+                    <td className="p-3 text-warm-muted">{row.by || '—'}</td>
+                    <td className={`p-3 text-right font-medium ${row.kind === 'return' ? 'text-red-400' : 'text-warm-cream'}`}>{formatCanteenMoney(row.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           )}
         </section>
@@ -480,6 +734,198 @@ export default function StationarySupplierDetailPage() {
           )}
           <button type="button" disabled={submitting || !hasValidRestockLine || activeProducts.length === 0} onClick={submitRestock} className="w-full rounded-lg bg-warm-accent py-2.5 text-xs font-medium text-[#1a1614] disabled:opacity-50">
             {submitting ? 'Saving…' : 'Save order'}
+          </button>
+        </section>
+      )}
+
+      {activePanel === 'returns' && (
+        <section className="rounded-xl border border-warm-card-border bg-warm-card p-5 space-y-4 max-w-2xl">
+          <div>
+            <h2 className="text-sm font-medium text-warm-cream">Return items to supplier</h2>
+            <p className="mt-1 text-[11px] text-warm-muted">Returned units are removed from stock once and reduce what you owe this supplier.</p>
+          </div>
+          {returnOverStock && (
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              Only {returnOverStock.available} units in stock — cannot return {returnOverStock.built!.quantity}
+            </p>
+          )}
+          {parsedReturnLines.map(({ line, product, built, available, overStock }, i) => {
+            const touched = line.productId || line.bundles || line.units || line.unitCost || line.lineTotal;
+            const productMissing = !!touched && (!line.productId || !productIds.has(line.productId));
+            const qtyTouched = line.bundles !== '' || line.units !== '';
+            const qtyMissing = !!touched && line.productId && !qtyTouched;
+            const costTouched = line.unitCost !== '' || line.lineTotal !== '';
+            const costMissing = !!touched && line.productId && qtyTouched && !costTouched;
+            const qtyInvalid = qtyTouched && line.productId && !parseRestockQuantity(product, line.bundles, line.units) && costTouched;
+            const bundled = product && unitsPerBundleOf(product.unitsPerBundle) > 1;
+
+            const patchLine = (patch: Partial<ReturnLine>, syncSource: 'unit' | 'total' | 'qty') => {
+              const next = [...returnLines];
+              const current = { ...emptyReturnLine(), ...next[i] };
+              next[i] = syncReturnCosts({ ...current, ...patch }, productMap.get(current.productId), syncSource);
+              setReturnLines(next);
+            };
+
+            return (
+              <div key={i} className="rounded-lg border border-warm-card-border/60 bg-[#1a1614]/40 p-3 space-y-2">
+                <select
+                  value={line.productId}
+                  onChange={(e) => {
+                    const next = [...returnLines];
+                    const selected = productMap.get(e.target.value);
+                    const fresh = {
+                      ...emptyReturnLine(),
+                      productId: e.target.value,
+                      unitCost: selected ? String(Math.round((Number(selected.unitPrice || 0) / 100) * 100) / 100) : '',
+                    };
+                    next[i] = syncReturnCosts(fresh, selected, 'unit');
+                    setReturnLines(next);
+                  }}
+                  className={`${fieldClass} ${productMissing ? 'border-red-500/50' : ''}`}
+                >
+                  <option value="" disabled className="bg-[#1a1614] text-warm-muted">Select product…</option>
+                  {activeProducts.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-[#1a1614]">{p.name} — {productStock(p)} units available</option>
+                  ))}
+                </select>
+
+                {product && bundled ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Bundles</label>
+                      <input
+                        value={line.bundles}
+                        onChange={(e) => patchLine({ bundles: e.target.value }, 'qty')}
+                        placeholder="0"
+                        type="number"
+                        min="0"
+                        step="1"
+                        className={fieldClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Extra units</label>
+                      <input
+                        value={line.units}
+                        onChange={(e) => patchLine({ units: e.target.value }, 'qty')}
+                        placeholder="0"
+                        type="number"
+                        min="0"
+                        step="1"
+                        className={fieldClass}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Units</label>
+                    <input
+                      value={line.units}
+                      onChange={(e) => patchLine({ units: e.target.value }, 'qty')}
+                      placeholder="Quantity"
+                      type="number"
+                      min="1"
+                      step="1"
+                      className={fieldClass}
+                    />
+                  </div>
+                )}
+
+                {product && (
+                  <p className="text-[10px] text-warm-muted">
+                    Available: {available} units{bundled ? ` · 1 bundle = ${unitsPerBundleOf(product.unitsPerBundle)} units` : ''}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Cost per unit (PKR)</label>
+                    <input
+                      value={line.unitCost}
+                      onChange={(e) => patchLine({ unitCost: e.target.value }, 'unit')}
+                      placeholder="Single piece"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className={fieldClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Total paid (PKR)</label>
+                    <input
+                      value={line.lineTotal}
+                      onChange={(e) => patchLine({ lineTotal: e.target.value }, 'total')}
+                      placeholder="For this product line"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className={fieldClass}
+                    />
+                  </div>
+                </div>
+
+                {built && product && (
+                  <div className="rounded-lg border border-warm-accent/20 bg-warm-accent/5 px-3 py-2.5 text-xs text-warm-cream">
+                    <span className="font-medium text-warm-accent">{formatCanteenMoney(built.lineTotal)}</span>
+                    {' '}for {built.quantity} units @ {formatCanteenMoney(built.unitCost)}/unit
+                  </div>
+                )}
+
+                {productMissing && <p className="text-[10px] text-red-400">Choose a product</p>}
+                {qtyMissing && <p className="text-[10px] text-red-400">Enter bundles and/or units</p>}
+                {costMissing && <p className="text-[10px] text-red-400">Enter cost per unit or total paid</p>}
+                {qtyInvalid && <p className="text-[10px] text-red-400">Invalid quantity</p>}
+                {overStock && (
+                  <p role="alert" className="text-[10px] text-red-400">Only {available} units in stock — cannot return {built!.quantity}</p>
+                )}
+              </div>
+            );
+          })}
+          <button type="button" onClick={() => setReturnLines([...returnLines, emptyReturnLine()])} className="text-xs text-warm-accent inline-flex items-center gap-1">
+            <Plus size={12} /> Add line
+          </button>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">Reason</label>
+              <select value={reasonId} onChange={(e) => setReasonId(e.target.value)} className={fieldClass}>
+                <option value="">Select reason…</option>
+                {returnReasons.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                <option value="__new__">Type a new reason…</option>
+              </select>
+            </div>
+            {reasonId === '__new__' && (
+              <div>
+                <label className="mb-1 block text-[10px] uppercase text-warm-muted/60">New reason</label>
+                <input
+                  value={newReason}
+                  onChange={(e) => setNewReason(e.target.value)}
+                  placeholder="e.g. Damaged in transit"
+                  className={fieldClass}
+                />
+              </div>
+            )}
+          </div>
+          <input
+            value={returnNote}
+            onChange={(e) => setReturnNote(e.target.value)}
+            placeholder="Note (optional)"
+            className={fieldClass}
+          />
+
+          {returnGrandTotal > 0 && (
+            <div className="flex items-center justify-between rounded-lg border border-warm-accent/30 bg-warm-accent/5 px-4 py-3">
+              <span className="text-xs text-warm-muted">Return total</span>
+              <span className="text-base font-medium text-warm-cream">{formatCanteenMoney(returnGrandTotal)}</span>
+            </div>
+          )}
+          <button
+            type="button"
+            disabled={returnSubmitting || !hasValidReturnLine || !!returnOverStock || (!reasonId && !newReason.trim())}
+            onClick={submitReturn}
+            className="w-full rounded-lg bg-warm-accent py-2.5 text-xs font-medium text-[#1a1614] disabled:opacity-50"
+          >
+            {returnSubmitting ? 'Saving…' : 'Confirm Return'}
           </button>
         </section>
       )}
