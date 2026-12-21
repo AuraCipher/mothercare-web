@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Truck } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatCanteenMoney } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
 import HierarchyBackButton from '@/components/hierarchy-back-button';
 
@@ -114,16 +115,25 @@ export default function StationarySuppliersPage() {
               <tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted">
                 <th className="p-3">Supplier</th>
                 <th className="p-3">Contact</th>
-                <th className="p-3">Status</th>
+                <th className="p-3">We owe</th>
+                <th className="p-3">They owe us</th>
                 <th className="p-3" />
               </tr>
             </thead>
             <tbody>
-              {suppliers.map((s) => (
+              {suppliers.map((s) => {
+                const weOwe = Number(s.balanceOwedToSupplier);
+                const theyOwe = Number(s.balanceSupplierOwesUs);
+                return (
                 <tr key={s.id} className="border-b border-warm-card-border/50">
                   <td className="p-3 text-warm-cream">{s.name}</td>
                   <td className="p-3 text-warm-muted">{s.contactNumber || '—'}</td>
-                  <td className="p-3">{s.isActive ? 'Active' : 'Disabled'}</td>
+                  <td className={`p-3 ${weOwe > 0 ? 'text-amber-400 font-medium' : 'text-warm-muted'}`}>
+                    {formatCanteenMoney(s.balanceOwedToSupplier)}
+                  </td>
+                  <td className={`p-3 ${theyOwe > 0 ? 'text-amber-400 font-medium' : 'text-warm-muted'}`}>
+                    {formatCanteenMoney(s.balanceSupplierOwesUs)}
+                  </td>
                   <td className="p-3 text-right">
                     <button type="button" onClick={() => router.push(`/admin/stationary/suppliers/${s.id}`)} className="mr-3 text-warm-accent hover:underline">
                       View details
@@ -136,7 +146,8 @@ export default function StationarySuppliersPage() {
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
