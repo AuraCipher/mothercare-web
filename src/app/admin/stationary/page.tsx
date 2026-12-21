@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation';
 import { Boxes, Package, Truck, ReceiptText, NotebookPen } from 'lucide-react';
 
 const cards = [
+  { href: '/admin/stationary/sales-records', icon: ReceiptText, label: 'Sales Records', desc: 'Student assignment history linked to fees', color: '#05df72' },
   { href: '/admin/stationary/products', icon: Package, label: 'Products', desc: 'Branch catalog with bundle + unit prices', color: '#a685ff' },
   { href: '/admin/stationary/inventory', icon: Boxes, label: 'Inventory', desc: 'Stock adjustments and live stock view', color: '#54a2ff' },
   { href: '/admin/stationary/suppliers', icon: Truck, label: 'Suppliers', desc: 'Supplier details for stationary purchasing', color: '#fac800' },
-  { href: '/admin/stationary/sales-records', icon: ReceiptText, label: 'Sales Records', desc: 'Student assignment history linked to fees', color: '#05df72' },
 ];
 
 export default function StationaryHubPage() {
