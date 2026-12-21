@@ -112,16 +112,12 @@ export function buildFamilyReceiptHtml(data: FamilyReceiptData): string {
   const dateStr = new Date(data.paymentDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   const title = FAMILY_TEMPLATE_TITLES[data.templateType];
   const barcodeId = `fam-barcode-${data.receiptNumber.replace(/[^a-zA-Z0-9]/g, '-')}`;
-  const paidBadge = data.isFullyPaid ? '<span class="paid-badge">Paid in Full</span>' : '';
-  const templateBadge = `<span class="template-badge">${data.templateType}</span>`;
-
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>${data.receiptNumber}</title><style>${RECEIPT_STYLES}</style></head>
 <body>
 <div class="receipt">
   ${renderSchoolHeader({ tagline: title })}
-  <div class="receipt-title"><h2>${title}${templateBadge}${paidBadge}</h2></div>
   ${renderMetaRow(data.receiptNumber, dateStr)}
   <div class="info-grid cols-3">
     <div class="info-card"><div class="label">Family</div><div class="value">${data.familyName}</div></div>

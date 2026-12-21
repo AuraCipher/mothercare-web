@@ -139,16 +139,12 @@ function buildReceiptHtml(data: ReceiptData): string {
     });
   }
 
-  const paidBadge = data.isFullyPaid ? '<span class="paid-badge">Paid in Full</span>' : '';
-  const templateBadge = `<span class="template-badge">${templateType}</span>`;
-
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Receipt ${data.receiptNumber}</title><style>${RECEIPT_STYLES}</style></head>
 <body>
 <div class="receipt">
   ${renderSchoolHeader({ tagline: title })}
-  <div class="receipt-title"><h2>${title}${templateBadge}${paidBadge}</h2></div>
   ${renderMetaRow(data.receiptNumber, data.date)}
   <div class="info-grid cols-2">
     <div class="info-card"><div class="label">Student Name</div><div class="value">${data.studentName}</div></div>
