@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
-  ArrowLeft, Shield, Mail, Phone, User, Save, Edit3, X, HardHat,
+  Shield, Mail, Phone, User, Save, Edit3, X, HardHat,
   Award, BookOpen, Calendar, MapPin, DollarSign,
   Heart, CreditCard, AlertTriangle, Briefcase, FileText,
 } from 'lucide-react';
 import { api, scopeQuery } from '@/lib/api';
 import CredentialDrawer, { CredentialDrawerButton, CredentialDrawerPerson } from '@/components/credential-drawer';
 import PostCreateCard, { usePostCreateFlag } from '@/components/post-create-card';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 import config from '@/config';
 import { showToast } from '@/components/toast';
 import ConfirmModal from '@/components/confirm-modal';
@@ -384,9 +385,7 @@ export default function StaffDetailPage() {
         onCreateNew={() => router.push('/admin/staff?create=1')}
         onClose={closeCreated}
       />
-      <button type="button" onClick={() => router.push('/admin/staff')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream">
-        <ArrowLeft size={14} /> Back to Staff
-      </button>
+      <HierarchyBackButton parentHref="/admin/staff" label="Back to Staff" className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream" />
 
       {/* Header + photo */}
       <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">

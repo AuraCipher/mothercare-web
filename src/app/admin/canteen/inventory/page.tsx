@@ -1,8 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Boxes, ChevronLeft, Download, Printer } from 'lucide-react';
+import { Boxes, Download, Printer } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
   formatCanteenMoney,
@@ -12,6 +11,7 @@ import {
 } from '@/lib/canteen';
 import { downloadCsvText } from '@/lib/expenses-export';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 const fieldClass =
   'w-full rounded-lg border border-warm-card-border bg-[#1a1614] px-3 py-2 text-xs text-warm-cream outline-none focus:border-warm-accent';
@@ -26,7 +26,6 @@ const csvCell = (value: string | number) =>
   `"${String(value).replace(/"/g, '""')}"`;
 
 export default function CanteenInventoryPage() {
-  const router = useRouter();
   const [products, setProducts] = useState<CanteenProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<StockFilter>('all');
@@ -198,9 +197,7 @@ export default function CanteenInventoryPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <button type="button" onClick={() => router.push('/admin/canteen')} className="flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
-          <ChevronLeft size={14} /> Canteen
-        </button>
+        <HierarchyBackButton parentHref="/admin/canteen" label="Canteen" className="flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
         <div className="inline-flex items-center gap-[3px]">
           <button
             type="button"

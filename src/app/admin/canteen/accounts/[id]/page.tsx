@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { ChevronLeft, Wallet, User } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { Wallet, User } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatCanteenDateTime, formatCanteenMoney } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 const fieldClass =
   'w-full rounded-lg border border-warm-card-border bg-[#1a1614] px-3 py-2 text-xs text-warm-cream outline-none focus:border-warm-accent';
@@ -43,7 +44,6 @@ type AccountDetail = {
 };
 
 export default function CanteenAccountDetailPage() {
-  const router = useRouter();
   const params = useParams();
   const id = params.id as string;
   const [detail, setDetail] = useState<AccountDetail | null>(null);
@@ -109,13 +109,7 @@ export default function CanteenAccountDetailPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
-      <button
-        type="button"
-        onClick={() => router.push('/admin/canteen/accounts')}
-        className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream"
-      >
-        <ChevronLeft size={14} /> Credit accounts
-      </button>
+      <HierarchyBackButton parentHref="/admin/canteen/accounts" label="Credit accounts" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">

@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import {
-  ArrowLeft, BookOpen, MapPin, Calendar, DollarSign,
+  BookOpen, MapPin, Calendar, DollarSign,
   Phone, Mail, User, Award, Heart, AlertTriangle,
   Save, Plus, Edit3, Trash2, X,
   CalendarDays, Clock, CreditCard, Briefcase, FileText,
@@ -21,6 +21,7 @@ import config from '@/config';
 import { safeErrorMessage } from '@/lib/errors';
 import CredentialDrawer, { CredentialDrawerButton, CredentialDrawerPerson } from '@/components/credential-drawer';
 import PostCreateCard, { usePostCreateFlag } from '@/components/post-create-card';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 interface TeacherDetail {
   id: string;
@@ -263,7 +264,7 @@ export default function TeacherDetailPage() {
         try {
           await api.deactivateTeacher(data.id);
           showToast('success', `"${data.user.name}" deactivated`);
-          router.push('/admin/teachers');
+          router.replace('/admin/teachers', { scroll: false });
         } catch (e: any) {
           showToast('error', e.message || 'Failed to deactivate');
         }
@@ -416,9 +417,7 @@ export default function TeacherDetailPage() {
   if (error || !data) {
     return (
       <main className="mx-auto max-w-5xl px-6 py-10">
-        <button onClick={() => router.push('/admin/teachers')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream transition-colors">
-          <ArrowLeft size={13} /> Back to Teachers
-        </button>
+        <HierarchyBackButton parentHref="/admin/teachers" label="Back to Teachers" className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream transition-colors" />
         <div className="rounded-xl border border-warm-card-border bg-warm-card p-8 text-center">
           <AlertTriangle size={28} className="mx-auto mb-3 text-warm-muted" />
           <p className="text-sm text-warm-muted">{error || 'Teacher not found'}</p>
@@ -440,9 +439,7 @@ export default function TeacherDetailPage() {
         onClose={closeCreated}
       />
       {/* Back */}
-      <button onClick={() => router.push('/admin/teachers')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream transition-colors">
-        <ArrowLeft size={13} /> Back to Teachers
-      </button>
+      <HierarchyBackButton parentHref="/admin/teachers" label="Back to Teachers" className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream transition-colors" />
 
       {/* Profile header */}
       <div className="mb-8 flex items-start justify-between gap-6">

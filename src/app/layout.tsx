@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import config from '@/config';
 import logger from '@/lib/logger';
+import { NavigationHistoryTracker } from '@/components/hierarchy-back-button';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -90,7 +91,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <NavigationHistoryTracker />
+        {children}
+      </body>
     </html>
   );
 }

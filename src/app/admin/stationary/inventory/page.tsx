@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft, Boxes } from 'lucide-react';
+import { Boxes } from 'lucide-react';
 import { api } from '@/lib/api';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 const fieldClass =
   'w-full rounded-lg border border-warm-card-border bg-[#1a1614] px-3 py-2 text-xs text-warm-cream outline-none focus:border-warm-accent';
@@ -23,7 +23,6 @@ function formatStockDisplay(p: any) {
 }
 
 export default function StationaryInventoryPage() {
-  const router = useRouter();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<StockFilter>('all');
@@ -98,7 +97,7 @@ export default function StationaryInventoryPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <button type="button" onClick={() => router.push('/admin/stationary')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream"><ChevronLeft size={14} /> Stationary</button>
+      <HierarchyBackButton parentHref="/admin/stationary" label="Stationary" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
       <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
         <Boxes size={20} className="text-blue-400" />
         Stationary Inventory

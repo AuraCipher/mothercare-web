@@ -7,10 +7,11 @@ import { render, screen, fireEvent, waitFor } from '../helpers/test-utils';
 import CanteenProductsPage from '../../app/admin/canteen/products/page';
 
 const mockPush = vi.hoisted(() => vi.fn());
+const mockReplace = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: mockReplace }),
   useParams: () => ({}),
   usePathname: () => '/admin/canteen/products',
   useSearchParams: () => new URLSearchParams(),
@@ -136,7 +137,7 @@ describe('CanteenProductsPage — rendering', () => {
   it('navigates back to canteen hub', async () => {
     render(<CanteenProductsPage />);
     fireEvent.click(await screen.findByText('Canteen'));
-    expect(mockPush).toHaveBeenCalledWith('/admin/canteen');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/canteen', { scroll: false });
   });
 
   it('requests products and categories on load', async () => {

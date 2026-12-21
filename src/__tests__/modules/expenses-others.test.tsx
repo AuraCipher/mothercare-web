@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, test } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../helpers/test-utils';
 
 const mockPush = vi.hoisted(() => vi.fn());
+const mockReplace = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockGetOtherPayments = vi.hoisted(() => vi.fn());
 const mockGetOtherCategories = vi.hoisted(() => vi.fn());
@@ -14,7 +15,7 @@ const mockCreateOtherCategory = vi.hoisted(() => vi.fn());
 const mockAyPermissions = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: mockReplace }),
   useParams: () => ({}),
   usePathname: () => '/admin/expenses/others',
   useSearchParams: () => new URLSearchParams(),
@@ -36,7 +37,7 @@ vi.mock('@/lib/api', () => ({
 }));
 
 vi.mock('lucide-react', () => ({
-  ChevronLeft: 'div', Plus: 'div',
+  ChevronLeft: 'div', Plus: 'div', Receipt: 'div',
 }));
 
 const defaultPerms = {
@@ -318,12 +319,12 @@ describe('OthersPage — categories and navigation', () => {
   it('navigates to reports', async () => {
     await renderOthers();
     fireEvent.click(await screen.findByText('Reports'));
-    expect(mockPush).toHaveBeenCalledWith('/admin/expenses/reports');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/expenses/reports', { scroll: false });
   });
 
   it('navigates back to expenses hub', async () => {
     await renderOthers();
     fireEvent.click(await screen.findByText('Payments'));
-    expect(mockPush).toHaveBeenCalledWith('/admin/expenses');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/expenses', { scroll: false });
   });
 });

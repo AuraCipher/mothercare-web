@@ -8,9 +8,10 @@ const mockCreateTimetableSlot = vi.hoisted(() => vi.fn());
 const mockDeleteTimetableSlot = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockPush = vi.hoisted(() => vi.fn());
+const mockReplace = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, prefetch: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn() }),
   useParams: () => ({ id: 'ds-1' }),
   usePathname: () => '/admin/timetable/datesheet/ds-1',
 }));
@@ -204,7 +205,7 @@ describe('DatesheetPage — Class Cards', () => {
     render(<DatesheetPage />);
     const classCard = await screen.findByText('Class 1');
     fireEvent.click(classCard);
-    expect(mockPush).toHaveBeenCalledWith('/admin/timetable/sec-1?id=ds-1&src=datesheet');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/timetable/sec-1?id=ds-1&src=datesheet', { scroll: false });
   });
 
   it('back button navigates to timetable list', async () => {

@@ -6,6 +6,7 @@ import { ArrowLeft, Download, Trash2, FileText } from 'lucide-react';
 import { showToast } from '@/components/toast';
 import ConfirmModal from '@/components/confirm-modal';
 import config from '@/config';
+import { useHierarchicalBack } from '@/lib/navigation-history';
 
 const ReactMarkdown = lazy(() => import('react-markdown'));
 const remarkGfmPromise = import('remark-gfm');
@@ -276,6 +277,15 @@ function DownloadPrompt({ meta }: { meta: FileMeta }) {
 export default function DocumentViewerPage() {
   const params = useParams();
   const router = useRouter();
+  const goBack = useHierarchicalBack('/admin');
+  // This viewer is normally opened in a new tab by the document action menu.
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.opener) {
+      window.close();
+      return;
+    }
+    goBack();
+  };
   const id = params.id as string;
 
   const [meta, setMeta] = useState<FileMeta | null>(null);
@@ -353,7 +363,7 @@ export default function DocumentViewerPage() {
       });
       if (res.ok) {
         showToast('success', 'File deleted');
-        router.back();
+        handleBack();
       } else {
         showToast('error', 'Failed to delete file');
       }
@@ -385,7 +395,7 @@ export default function DocumentViewerPage() {
       {/* Top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-warm-card-border bg-[#1a1614] px-6 py-3">
         <div className="flex items-center gap-3">
-          <button onClick={() => router.back()}
+          <button onClick={handleBack}
             className="rounded-lg p-1.5 text-warm-muted hover:bg-warm-card hover:text-warm-cream transition-colors">
             <ArrowLeft size={16} />
           </button>

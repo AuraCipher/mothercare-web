@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, test } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../helpers/test-utils';
 
 const mockPush = vi.hoisted(() => vi.fn());
+const mockReplace = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockGetPayrollList = vi.hoisted(() => vi.fn());
 const mockRecordPayrollPayment = vi.hoisted(() => vi.fn());
@@ -14,7 +15,7 @@ const mockDownloadCsv = vi.hoisted(() => vi.fn());
 const mockAyPermissions = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: mockReplace }),
   useParams: () => ({}),
   usePathname: () => '/admin/expenses/payroll',
   useSearchParams: () => new URLSearchParams(),
@@ -39,7 +40,7 @@ vi.mock('@/lib/expenses-export', () => ({
 }));
 
 vi.mock('lucide-react', () => ({
-  ChevronLeft: 'div', Plus: 'div', RefreshCw: 'div', Download: 'div', AlertTriangle: 'div',
+  ChevronLeft: 'div', Plus: 'div', RefreshCw: 'div', Download: 'div', AlertTriangle: 'div', Users: 'div',
 }));
 
 const defaultPerms = {
@@ -193,7 +194,7 @@ describe('PayrollPage — unmarked attendance', () => {
   it('navigates to attendance path on unmarked click', async () => {
     await renderPayroll();
     fireEvent.click(await screen.findByText(/3 unmarked/));
-    expect(mockPush).toHaveBeenCalledWith('/admin/attendance/teacher');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/attendance/teacher', { scroll: false });
   });
 
   it('shows 0 for rows with no unmarked days', async () => {
@@ -345,7 +346,7 @@ describe('PayrollPage — navigation and export', () => {
   it('navigates back to expenses on Payments click', async () => {
     await renderPayroll();
     fireEvent.click(await screen.findByText('Payments'));
-    expect(mockPush).toHaveBeenCalledWith('/admin/expenses');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/expenses', { scroll: false });
   });
 
   it('navigates to bulk pay page', async () => {
@@ -357,7 +358,7 @@ describe('PayrollPage — navigation and export', () => {
   it('navigates to reports page', async () => {
     await renderPayroll();
     fireEvent.click(await screen.findByText('Reports'));
-    expect(mockPush).toHaveBeenCalledWith('/admin/expenses/reports');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/expenses/reports', { scroll: false });
   });
 
   it('reloads data when month changes', async () => {

@@ -7,6 +7,7 @@ import { Calendar, ArrowLeft, Building2, Users, BookOpen, CheckCircle, Archive }
 import ConfirmModal from '@/components/confirm-modal';
 import { showToast } from '@/components/toast';
 import { safeErrorMessage } from '@/lib/errors';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 interface AcademicYearDetail {
   id: string;
@@ -133,7 +134,7 @@ export default function AcademicYearDetailPage() {
     return (
       <main className="mx-auto max-w-5xl px-6 py-10 text-center">
         <p className="text-sm text-warm-muted">Academic year not found.</p>
-        <button onClick={() => router.back()} className="mt-3 text-xs text-warm-accent hover:text-[#b39a76] transition-colors">← Go back</button>
+        <HierarchyBackButton parentHref="/admin/settings/academic-years" label="Go back" className="mt-3 text-xs text-warm-accent hover:text-[#b39a76] transition-colors flex items-center gap-1" />
       </main>
     );
   }

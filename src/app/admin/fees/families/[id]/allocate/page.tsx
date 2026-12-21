@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { showToast } from '@/components/toast';
-import { ArrowLeft, Save, ChevronDown, Printer, Download } from 'lucide-react';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
+import { Save, ChevronDown, Printer, Download } from 'lucide-react';
 import config from '@/config';
 import { fetchAndPrintFamilyReceipt } from '@/lib/familyReceipt';
 import {
@@ -194,12 +195,11 @@ export default function FamilyAllocatePage() {
               <Download size={13} />
             </button>
           </div>
-          <button
-            onClick={() => router.push(`/admin/fees/families/${familyId}`)}
-            className="w-full rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-muted hover:text-warm-cream transition-colors"
-          >
-            Back to Family
-          </button>
+          <HierarchyBackButton
+            parentHref={`/admin/fees/families/${familyId}`}
+            label="Back to Family"
+            className="w-full rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-muted hover:text-warm-cream transition-colors flex items-center justify-center gap-1.5"
+          />
         </div>
       </div>
     );
@@ -207,9 +207,7 @@ export default function FamilyAllocatePage() {
 
   return (
     <div className="max-w-2xl mx-auto p-6">
-      <button onClick={() => router.back()} className="inline-flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream mb-4 transition-colors">
-        <ArrowLeft size={14} /> Back
-      </button>
+      <HierarchyBackButton parentHref={`/admin/fees/families/${familyId}`} label="Back" className="inline-flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream mb-4 transition-colors" />
 
       <h2 className="text-sm font-medium text-warm-cream mb-1">Allocate Family Payment</h2>
       <p className="text-xs text-warm-muted/50 mb-1">{family?.name}</p>

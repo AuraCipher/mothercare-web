@@ -10,10 +10,11 @@ const mockGetUsers = vi.hoisted(() => vi.fn());
 const mockUpsertTimetableEntry = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockPush = vi.hoisted(() => vi.fn());
+const mockReplace = vi.hoisted(() => vi.fn());
 const mockSearchParamsGet = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, prefetch: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn() }),
   useParams: () => ({ sectionId: 'sec-1' }),
   useSearchParams: () => ({ get: mockSearchParamsGet }),
   usePathname: () => '/admin/timetable/sec-1',
@@ -230,7 +231,7 @@ describe('SectionTimetablePage — Timetable mode', () => {
     render(<SectionTimetablePage />);
     const backBtn = await screen.findByText('Back');
     fireEvent.click(backBtn);
-    expect(mockPush).toHaveBeenCalledWith('/admin/timetable/grid?id=tt-1');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/timetable/grid?id=tt-1', { scroll: false });
   });
 });
 
@@ -277,6 +278,6 @@ describe('SectionTimetablePage — Datesheet mode', () => {
     render(<SectionTimetablePage />);
     const backBtn = await screen.findByText('Back');
     fireEvent.click(backBtn);
-    expect(mockPush).toHaveBeenCalledWith('/admin/timetable/datesheet/ds-1');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/timetable/datesheet/ds-1', { scroll: false });
   });
 });

@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft, Plus, Tag } from 'lucide-react';
+import { Plus, Tag } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatCanteenMoney, type CanteenProduct } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 const fieldClass =
   'w-full rounded-lg border border-warm-card-border bg-[#1a1614] px-3 py-2 text-xs text-warm-cream outline-none focus:border-warm-accent';
@@ -24,7 +24,6 @@ function formatBoxPrice(value: number | string | null | undefined) {
 }
 
 export default function CanteenProductsPage() {
-  const router = useRouter();
   const [products, setProducts] = useState<CanteenProduct[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,9 +158,7 @@ export default function CanteenProductsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <button type="button" onClick={() => router.push('/admin/canteen')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
-        <ChevronLeft size={14} /> Canteen
-      </button>
+      <HierarchyBackButton parentHref="/admin/canteen" label="Canteen" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>

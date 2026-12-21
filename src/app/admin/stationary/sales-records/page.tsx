@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft, ReceiptText } from 'lucide-react';
+import { ReceiptText } from 'lucide-react';
 import { api } from '@/lib/api';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 export default function StationarySalesRecordsPage() {
-  const router = useRouter();
   const [rows, setRows] = useState<any[]>([]);
   const [search, setSearch] = useState('');
 
@@ -16,7 +15,7 @@ export default function StationarySalesRecordsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <button type="button" onClick={() => router.push('/admin/stationary')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream"><ChevronLeft size={14} /> Stationary</button>
+      <HierarchyBackButton parentHref="/admin/stationary" label="Stationary" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
       <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
         <ReceiptText size={20} className="text-green-400" />
         Stationary Sales Records

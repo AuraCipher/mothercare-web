@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { api, apiRequest } from '@/lib/api';
 import {
-  ArrowLeft, User, Calendar, Heart, Phone, Mail, MapPin, BookOpen,
+  User, Calendar, Heart, Phone, Mail, MapPin, BookOpen,
   Award, CreditCard, FileText, AlertTriangle, Plus, X, Edit3,
   Key, Eye, EyeOff, Copy, Check, RefreshCw, Save,
 } from 'lucide-react';
@@ -18,6 +18,7 @@ import { safeErrorMessage } from '@/lib/errors';
 import CredentialDrawer, { CredentialDrawerButton, CredentialDrawerPerson } from '@/components/credential-drawer';
 import PostCreateCard, { usePostCreateFlag } from '@/components/post-create-card';
 import { formatClassLabel, pickParentWhatsapp } from '@/lib/whatsappCredential';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 export default function StudentDetailPage() {
   const router = useRouter();
@@ -157,7 +158,7 @@ export default function StudentDetailPage() {
 
 
   if (loading) return <main className="mx-auto max-w-5xl px-6 py-10"><div className="h-6 w-48 animate-pulse rounded bg-warm-card mb-6" />{[1,2,3,4].map(i => <div key={i} className="h-24 rounded-xl bg-warm-card animate-pulse mb-3" />)}</main>;
-  if (error || !data) return <main className="mx-auto max-w-5xl px-6 py-10"><button onClick={() => router.push('/admin/students')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream"><ArrowLeft size={13} /> Back to Students</button><div className="rounded-xl border border-warm-card-border bg-warm-card p-8 text-center"><AlertTriangle size={28} className="mx-auto mb-3 text-warm-muted" /><p className="text-sm text-warm-muted">{error || 'Student not found'}</p></div></main>;
+  if (error || !data) return <main className="mx-auto max-w-5xl px-6 py-10"><HierarchyBackButton parentHref="/admin/students" label="Back to Students" className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream" /><div className="rounded-xl border border-warm-card-border bg-warm-card p-8 text-center"><AlertTriangle size={28} className="mx-auto mb-3 text-warm-muted" /><p className="text-sm text-warm-muted">{error || 'Student not found'}</p></div></main>;
 
   const s = data;
   const hasContact = s.phone || s.studentEmail || s.studentWhatsapp;
@@ -259,7 +260,7 @@ export default function StudentDetailPage() {
         onCreateNew={() => router.push('/admin/students/new')}
         onClose={closeCreated}
       />
-      <button onClick={() => router.push('/admin/students')} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream"><ArrowLeft size={13} /> Back to Students</button>
+      <HierarchyBackButton parentHref="/admin/students" label="Back to Students" className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream" />
 
       {/* ── Header ── */}
       <div className="mb-8 flex items-start justify-between gap-6">

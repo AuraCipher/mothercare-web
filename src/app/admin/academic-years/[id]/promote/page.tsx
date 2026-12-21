@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
-import { ArrowLeft, Check, ChevronRight, Plus, X } from 'lucide-react';
+import { Check, ChevronRight, Plus, X } from 'lucide-react';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 import ConfirmModal from '@/components/confirm-modal';
 import { PROMOTION_UI_CARRY_KEYS } from '@/lib/admin/batch-promotion';
 
@@ -224,7 +225,7 @@ export default function BatchPromotionPage() {
       const res = await api.publishBatchPromotion(branchId, sourceAyId, runId);
       if (!res.success) throw new Error((res as any).message);
       showToast('success', 'Academic year published');
-      router.push(`/admin/academic-years/${run?.targetAcademicYearId || res.data.targetAcademicYearId}`);
+      router.replace(`/admin/academic-years/${run?.targetAcademicYearId || res.data.targetAcademicYearId}`, { scroll: false });
     } catch (e: any) {
       showToast('error', e.message || 'Publish failed');
     } finally {
@@ -238,9 +239,7 @@ export default function BatchPromotionPage() {
 
   return (
     <div className="mx-auto max-w-3xl p-6">
-      <button onClick={() => router.back()} className="mb-4 flex items-center gap-2 text-xs text-warm-muted hover:text-warm-cream">
-        <ArrowLeft size={14} /> Back
-      </button>
+      <HierarchyBackButton parentHref="/admin/settings/academic-years" label="Back" className="mb-4 flex items-center gap-2 text-xs text-warm-muted hover:text-warm-cream" />
       <h1 className="text-lg font-medium text-warm-cream">Batch Promotion</h1>
       <p className="mt-1 text-xs text-warm-muted">
         From <strong>{pre?.source?.calendar?.label}</strong> — current year stays ACTIVE until publish.

@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
-import { ArrowLeft, BookOpen, GraduationCap } from 'lucide-react';
+import { BookOpen, GraduationCap } from 'lucide-react';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 interface Slot {
   id: string; dayOfWeek: number | null; lectureNumber: number; startTime: string; endTime: string;
@@ -17,7 +18,6 @@ interface Entry {
 }
 
 function SectionTimetableInner() {
-  const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
   const sectionId = params.sectionId as string;
@@ -87,9 +87,11 @@ function SectionTimetableInner() {
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-10">
-      <button onClick={() => router.push(src === 'datesheet' ? `/admin/timetable/datesheet/${timetableId}` : `/admin/timetable/grid?id=${timetableId}`)} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream transition-colors">
-        <ArrowLeft size={13} /> Back
-      </button>
+      <HierarchyBackButton
+        parentHref={src === 'datesheet' ? `/admin/timetable/datesheet/${timetableId}` : `/admin/timetable/grid?id=${timetableId}`}
+        label="Back"
+        className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream transition-colors"
+      />
 
       <div className="mb-8">
         <h1 className="text-xl font-light text-warm-cream">{section?.name}{section?.section ? ` — ${section.section}` : ''}</h1>

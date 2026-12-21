@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Ban } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { Ban } from 'lucide-react';
 import { api } from '@/lib/api';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 import { useAyPermissions } from '@/hooks/use-ay-permissions';
 
 export default function VoucherDetailPage() {
-  const router = useRouter();
   const params = useParams();
   const id = params.id as string;
   const { canDelete } = useAyPermissions('EXPENSES');
@@ -53,9 +53,7 @@ export default function VoucherDetailPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
-      <button type="button" onClick={() => router.back()} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
-        <ArrowLeft size={14} /> Back
-      </button>
+      <HierarchyBackButton parentHref="/admin/expenses" label="Back" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
 
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>

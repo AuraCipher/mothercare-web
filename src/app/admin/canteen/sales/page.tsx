@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, Minus, PackagePlus, Plus, ShoppingCart, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api-error';
 import { friendlyErrorMessage } from '@/lib/errors';
 import { formatCanteenMoney, formatStockDisplay, totalStockUnits, type CanteenProduct } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 import {
   CreditAllocationSection,
   creditLinesAreValid,
@@ -39,7 +40,6 @@ export default function CanteenSalesPage() {
 }
 
 function CanteenSalesContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const presetAccountId = searchParams.get('accountId');
   const [businessDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -354,13 +354,11 @@ function CanteenSalesContent() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => router.push(presetAccount ? `/admin/canteen/accounts/${presetAccount.id}` : '/admin/canteen')}
+        <HierarchyBackButton
+          parentHref={presetAccount ? `/admin/canteen/accounts/${presetAccount.id}` : '/admin/canteen'}
+          label={presetAccount ? 'Account' : 'Canteen'}
           className="flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream"
-        >
-          <ChevronLeft size={14} /> {presetAccount ? 'Account' : 'Canteen'}
-        </button>
+        />
         <h1 className="flex items-center gap-2 text-lg font-light text-warm-cream">
           <ShoppingCart size={20} className="text-green-400" /> Daily Sales
         </h1>

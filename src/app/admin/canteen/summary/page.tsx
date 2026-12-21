@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { BarChart3, ChevronLeft } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { api } from '@/lib/api';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 import { formatCanteenMoney, type CanteenDailySummary } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
 
@@ -16,7 +16,6 @@ const PAYMENT_BADGES: Record<string, { label: string; className: string }> = {
 const qty = (value: number | null | undefined) => (value == null ? '—' : value);
 
 export default function CanteenSummaryPage() {
-  const router = useRouter();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [summary, setSummary] = useState<CanteenDailySummary | null>(null);
   const [sales, setSales] = useState<any[]>([]);
@@ -42,9 +41,7 @@ export default function CanteenSummaryPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <button type="button" onClick={() => router.push('/admin/canteen')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
-        <ChevronLeft size={14} /> Canteen
-      </button>
+      <HierarchyBackButton parentHref="/admin/canteen" label="Canteen" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">

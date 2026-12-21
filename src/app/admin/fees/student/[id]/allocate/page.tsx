@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { showToast } from '@/components/toast';
-import { ArrowLeft, Save, Printer, Download, ChevronDown } from 'lucide-react';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
+import { Save, Printer, Download, ChevronDown } from 'lucide-react';
 import config from '@/config';
 import { printReceipt as upgradedPrintReceipt, downloadReceipt, receiptDataFromSnapshot } from '@/lib/receipt';
 import {
@@ -211,9 +212,7 @@ export default function AllocatePaymentPage() {
               <Download size={13} className="inline mr-1" /> Download
             </button>
           </div>
-          <button onClick={() => router.push(`/admin/fees/student/${studentId}`)} className="w-full mt-3 rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-muted hover:text-warm-cream transition-colors">
-            Back to Student
-          </button>
+          <HierarchyBackButton parentHref={`/admin/fees/student/${studentId}`} label="Back to Student" className="w-full mt-3 rounded-lg border border-warm-card-border px-4 py-2 text-xs text-warm-muted hover:text-warm-cream transition-colors flex items-center justify-center gap-1.5" />
         </div>
       </div>
     );
@@ -221,9 +220,7 @@ export default function AllocatePaymentPage() {
 
   return (
     <div className="max-w-2xl mx-auto p-6">
-      <button onClick={() => router.back()} className="inline-flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream mb-4 transition-colors">
-        <ArrowLeft size={14} /> Back
-      </button>
+      <HierarchyBackButton parentHref={`/admin/fees/student/${studentId}`} label="Back" className="inline-flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream mb-4 transition-colors" />
 
       <h2 className="text-sm font-medium text-warm-cream mb-1">Allocate Payment</h2>
       <p className="text-xs text-warm-muted/50 mb-5">

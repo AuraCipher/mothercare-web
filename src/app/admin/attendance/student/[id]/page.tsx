@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Save, Calendar } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { Save, Calendar } from 'lucide-react';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 import config from '@/config';
 import { scopeQuery, scopeBody } from '@/lib/api';
 
@@ -45,7 +46,6 @@ function isFutureDate(dateStr: string): boolean {
 
 export default function StudentAttendanceDetail() {
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
 
   const [student, setStudent] = useState<any>(null);
@@ -146,9 +146,7 @@ export default function StudentAttendanceDetail() {
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-10">
-      <button onClick={() => router.back()} className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream">
-        <ArrowLeft size={13} /> Back
-      </button>
+      <HierarchyBackButton parentHref="/admin/attendance/students" label="Back" className="mb-6 flex items-center gap-1.5 text-xs text-warm-muted hover:text-warm-cream" />
 
       <div className="mb-6">
         <h1 className="text-xl font-light text-warm-cream">{student?.name || 'Student Attendance'}</h1>

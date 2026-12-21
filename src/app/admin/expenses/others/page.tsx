@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Plus, Receipt } from 'lucide-react';
+import { Plus, Receipt } from 'lucide-react';
 import { api } from '@/lib/api';
 import { showToast } from '@/components/toast';
 import { useAyPermissions } from '@/hooks/use-ay-permissions';
 import NumberStepper from '@/components/inputs/number-stepper';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 const METHODS = ['CASH', 'CHEQUE', 'BANK_TRANSFER', 'ONLINE'] as const;
 
@@ -60,9 +61,7 @@ export default function OthersPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <button type="button" onClick={() => router.push('/admin/expenses')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
-        <ChevronLeft size={14} /> Payments
-      </button>
+      <HierarchyBackButton parentHref="/admin/expenses" label="Payments" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
@@ -71,7 +70,7 @@ export default function OthersPage() {
           <p className="text-xs text-warm-muted">Maintenance, repairs, transport, and miscellaneous</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => router.push('/admin/expenses/reports')} className="rounded-lg border border-warm-card-border px-2 py-2 text-[10px] text-warm-muted hover:text-warm-cream">
+          <button type="button" onClick={() => router.replace('/admin/expenses/reports', { scroll: false })} className="rounded-lg border border-warm-card-border px-2 py-2 text-[10px] text-warm-muted hover:text-warm-cream">
             Reports
           </button>
           {canCreate && (

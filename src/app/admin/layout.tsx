@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 import { isTokenExpired } from '@/lib/teacher/auth-routing';
 import ToastContainer from '@/components/toast';
@@ -463,12 +464,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       return (
                         <div key={item.href}>
                           <div className={linkClass}>
-                            <a href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? 'page' : undefined}
+                            <Link href={item.href} replace onClick={() => setMenuOpen(false)} aria-current={active ? 'page' : undefined}
                               className="flex flex-1 items-center gap-2.5">
                               {active && <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-warm-accent" />}
                               <Icon size={14} className={iconClass} />
                               <span>{item.label}</span>
-                            </a>
+                            </Link>
                             {item.children && (
                               <button type="button"
                                 onClick={() => setOpenChildren(prev => ({ ...prev, [item.href]: !expanded }))}
@@ -487,13 +488,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                   {item.children.map(child => {
                                     const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
                                     return (
-                                      <a key={child.href} href={child.href} onClick={() => setMenuOpen(false)}
+                                      <Link key={child.href} href={child.href} replace onClick={() => setMenuOpen(false)}
                                         aria-current={childActive ? 'page' : undefined}
                                         className={`block rounded-lg px-2 py-1.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-accent ${
                                           childActive ? 'text-warm-accent' : 'text-warm-cream/65 hover:text-warm-cream'
                                         }`}>
                                         {child.label}
-                                      </a>
+                                      </Link>
                                     );
                                   })}
                                 </div>
@@ -517,13 +518,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             >
               <LogOut size={14} /> Sign Out
             </button>
-            <a
+            <Link
               href="/admin/settings"
+              replace
               onClick={() => setMenuOpen(false)}
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-warm-cream/70 hover:bg-warm-card/80 hover:text-warm-cream transition-colors"
             >
               <Settings size={14} /> Settings
-            </a>
+            </Link>
           </div>
         </nav>
       </div>

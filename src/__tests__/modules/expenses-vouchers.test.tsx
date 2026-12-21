@@ -6,13 +6,14 @@ import { describe, it, expect, vi, beforeEach, test } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../helpers/test-utils';
 
 const mockBack = vi.hoisted(() => vi.fn());
+const mockReplace = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockGetExpenseVoucher = vi.hoisted(() => vi.fn());
 const mockVoidExpenseVoucher = vi.hoisted(() => vi.fn());
 const mockAyPermissions = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), back: mockBack, replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), back: mockBack, replace: mockReplace }),
   useParams: () => ({ id: 'v-1' }),
   usePathname: () => '/admin/expenses/vouchers/v-1',
   useSearchParams: () => new URLSearchParams(),
@@ -324,6 +325,6 @@ describe('VoucherDetailPage — void modal', () => {
   it('navigates back on Back click', async () => {
     await renderVoucher();
     fireEvent.click(await screen.findByText('Back'));
-    expect(mockBack).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/admin/expenses', { scroll: false });
   });
 });

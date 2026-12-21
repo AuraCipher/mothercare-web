@@ -8,11 +8,12 @@ import CanteenSuppliersPage from '../../app/admin/canteen/suppliers/page';
 import CanteenSupplierDetailPage from '../../app/admin/canteen/suppliers/[id]/page';
 
 const mockPush = vi.hoisted(() => vi.fn());
+const mockReplace = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockParams = vi.hoisted(() => vi.fn(() => ({})));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: mockPush, back: vi.fn(), replace: mockReplace }),
   useParams: () => mockParams(),
   usePathname: () => '/admin/canteen/suppliers',
   useSearchParams: () => new URLSearchParams(),
@@ -106,7 +107,7 @@ describe('CanteenSuppliersPage — rendering', () => {
   it('navigates back to canteen', async () => {
     render(<CanteenSuppliersPage />);
     fireEvent.click(await screen.findByText('Canteen'));
-    expect(mockPush).toHaveBeenCalledWith('/admin/canteen');
+    expect(mockReplace).toHaveBeenCalledWith('/admin/canteen', { scroll: false });
   });
 
   it('loads suppliers on mount', async () => {

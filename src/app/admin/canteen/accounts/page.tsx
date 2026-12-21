@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatCanteenMoney, type CanteenAccount } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
+import HierarchyBackButton from '@/components/hierarchy-back-button';
 
 export default function CanteenAccountsPage() {
   const router = useRouter();
@@ -24,9 +25,7 @@ export default function CanteenAccountsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <button type="button" onClick={() => router.push('/admin/canteen')} className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream">
-        <ChevronLeft size={14} /> Canteen
-      </button>
+      <HierarchyBackButton parentHref="/admin/canteen" label="Canteen" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
 
       <h1 className="mb-6 flex items-center gap-2 text-xl font-light text-warm-cream">
         <Users size={22} className="text-pink-400" /> Credit Accounts (Bakaya)
