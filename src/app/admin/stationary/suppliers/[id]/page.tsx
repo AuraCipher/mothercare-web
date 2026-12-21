@@ -488,7 +488,7 @@ export default function StationarySupplierDetailPage() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="rounded-xl border border-warm-card-border bg-warm-card p-3">
-            <Truck size={20} className="text-warm-accent" />
+            <Truck size={22} className="text-yellow-400" />
           </div>
           <div>
             <h1 className="text-xl font-light text-warm-cream">{supplier.name}</h1>
@@ -535,7 +535,7 @@ export default function StationarySupplierDetailPage() {
 
       <div className="mb-4 flex gap-2 border-b border-warm-card-border overflow-x-auto">
         {([
-          ['orders', `Orders (${stats.purchaseCount})`],
+          ['orders', `History (${stats.purchaseCount + (stats.returnCount || 0)})`],
           ['payments', `Payments (${stats.paymentCount})`],
           ['restock', 'New order'],
           ['pay', 'Pay'],

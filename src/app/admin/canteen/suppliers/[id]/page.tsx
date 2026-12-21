@@ -567,7 +567,7 @@ export default function CanteenSupplierDetailPage() {
         </section>
       )}
 
-      <div className="mb-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="mb-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
           { label: 'Total purchased', value: formatCanteenMoney(stats.totalPurchased), sub: `${stats.purchaseCount} orders` },
           { label: 'Total returned', value: formatCanteenMoney(stats.totalReturns), sub: `${stats.returnCount} returns` },
