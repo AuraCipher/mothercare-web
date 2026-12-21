@@ -51,43 +51,43 @@ export const RECEIPT_STYLES = `
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .receipt { max-width: 820px; margin: 0 auto; padding: 32px; background: #fff; color: #000; }
+  .receipt { max-width: 820px; margin: 0 auto; padding: 10px; background: #fff; color: #000; }
 
-  .header { text-align: center; padding-bottom: 20px; border-bottom: 3px double #000; margin-bottom: 20px; }
-  .header h1 { font-size: 22px; font-weight: 700; color: #000; letter-spacing: 1px; text-transform: uppercase; }
-  .header .sub { font-size: 11px; color: #000; margin-top: 4px; }
-  .header .contact { font-size: 10px; color: #000; margin-top: 2px; }
+  .header { text-align: center; padding-bottom: 8px; border-bottom: 3px double #000; margin-bottom: 8px; }
+  .header h1 { font-size: 18px; font-weight: 700; color: #000; letter-spacing: 1px; text-transform: uppercase; }
+  .header .sub { font-size: 10px; color: #000; margin-top: 2px; }
+  .header .contact { font-size: 9px; color: #000; margin-top: 1px; }
 
-  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 12px 16px; background: #fff; border: 1px solid #000; font-size: 12px; color: #000; }
-  .meta-row strong { color: #000; font-size: 14px; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 2px 0; background: #fff; border: 0; font-size: 11px; color: #000; }
+  .meta-row strong { color: #000; font-size: 12px; }
 
-  .info-grid { display: grid; gap: 12px; margin-bottom: 20px; }
+  .info-grid { display: grid; gap: 6px; margin-bottom: 8px; }
   .info-grid.cols-2 { grid-template-columns: 1fr 1fr; }
   .info-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
-  .info-card { padding: 10px 14px; background: #fff; border: 1px solid #000; border-radius: 2px; }
-  .info-card .label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #000; margin-bottom: 2px; }
-  .info-card .value { font-size: 13px; color: #000; font-weight: 500; }
+  .info-card { padding: 0; background: #fff; border: 0; border-radius: 0; }
+  .info-card .label { font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #000; margin-bottom: 0; }
+  .info-card .value { font-size: 11px; color: #000; font-weight: 500; }
 
-  .section-title { font-size: 13px; font-weight: 700; color: #000; margin-bottom: 8px; margin-top: 20px; padding-bottom: 4px; border-bottom: 1px solid #000; }
+  .section-title { font-size: 12px; font-weight: 700; color: #000; margin-bottom: 4px; margin-top: 8px; padding-bottom: 2px; border-bottom: 1px solid #000; }
   .section-title:first-of-type { margin-top: 0; }
-  .section-title .months-badge { font-size: 10px; font-weight: 400; color: #000; margin-left: 6px; }
-  .section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000; margin: 10px 0 6px; }
+  .section-title .months-badge { font-size: 9px; font-weight: 400; color: #000; margin-left: 6px; }
+  .section-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000; margin: 6px 0 4px; }
   .section-label:first-child { margin-top: 0; }
 
-  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 12px; }
-  thead th { background: #fff; color: #000; border-top: 1px solid #000; border-bottom: 2px solid #000; padding: 7px 12px; text-align: left; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 4px; font-size: 11px; }
+  thead th { background: #fff; color: #000; border-top: 1px solid #000; border-bottom: 2px solid #000; padding: 4px 8px; text-align: left; font-weight: 700; font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tbody td { padding: 6px 12px; color: #000; border-bottom: 1px solid #999; }
+  tbody td { padding: 3px 8px; color: #000; border-bottom: 1px solid #999; }
   tbody tr:nth-child(even) { background: #fff; }
   tbody .sub-extra td { color: #000; font-style: italic; }
-  tbody .total-row td { padding: 8px 12px; font-weight: 700; color: #000; border-top: 2px solid #000; border-bottom: 2px solid #000; background: #fff; }
+  tbody .total-row td { padding: 4px 8px; font-weight: 700; color: #000; border-top: 2px solid #000; border-bottom: 2px solid #000; background: #fff; }
   .paid, .due, .rem { color: #000; }
   .rem { font-size: 11px; }
 
-  .student-block { margin-bottom: 20px; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
-  .student-header { background: #fff; color: #000; border-bottom: 1px solid #000; padding: 8px 14px; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
-  .student-body { padding: 12px 14px; }
-  .student-total { display: flex; justify-content: space-between; padding: 8px 0 0; border-top: 1px dashed #000; font-size: 11px; font-weight: 700; color: #000; margin-top: 6px; }
+  .student-block { margin-bottom: 8px; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
+  .student-header { background: #fff; color: #000; border-bottom: 1px solid #000; padding: 5px 8px; font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; }
+  .student-body { padding: 6px 8px; }
+  .student-total { display: flex; justify-content: space-between; padding: 4px 0 0; border-top: 1px dashed #000; font-size: 10px; font-weight: 700; color: #000; margin-top: 4px; }
 
   .summary-block { margin-top: 16px; padding: 14px 16px; background: #fff; border: 1px solid #000; border-radius: 2px; }
   .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 12px; color: #000; }
@@ -96,7 +96,7 @@ export const RECEIPT_STYLES = `
   .summary-row .val.green { color: #000; }
   .summary-row.total { font-size: 14px; font-weight: 700; border-top: 2px solid #000; margin-top: 8px; padding-top: 10px; }
   .summary-divider { height: 1px; background: #000; margin: 4px 0; }
-  .words { font-size: 11px; color: #000; font-style: italic; margin-top: 10px; text-align: center; }
+  .words { font-size: 10px; color: #000; font-style: italic; margin-top: 6px; text-align: center; }
 
   .balance-block { margin: 12px 0 0; padding: 14px 16px; border: 1px solid #000; border-radius: 2px; background: #fff; }
   .balance-block.cleared, .balance-block.due { background: #fff; border: 1px solid #000; }
@@ -108,18 +108,18 @@ export const RECEIPT_STYLES = `
   .pay-details { display: flex; gap: 20px; margin: 16px 0 0; font-size: 11px; color: #000; }
   .pay-details span strong { color: #000; }
 
-  .signatures { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 16px; border-top: 1px solid #000; }
+  .signatures { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px solid #000; }
   .signatures .sig-block { text-align: center; min-width: 150px; }
-  .signatures .sig-block .line { border-top: 1px solid #000; width: 150px; margin: 28px auto 4px; }
-  .signatures .sig-block .sig-label { font-size: 10px; color: #000; text-transform: uppercase; letter-spacing: 0.5px; }
+  .signatures .sig-block .line { border-top: 1px solid #000; width: 150px; margin: 12px auto 2px; }
+  .signatures .sig-block .sig-label { font-size: 9px; color: #000; text-transform: uppercase; letter-spacing: 0.5px; }
 
-  .tear-off { margin-top: 24px; border-top: 2px dashed #000; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; }
-  .tear-off .copy-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #000; }
-  .tear-off .tear-receipt-no { font-size: 12px; font-weight: 700; color: #000; }
-  .tear-off .barcode-wrap svg { max-width: 200px; height: auto; }
+  .tear-off { margin-top: 8px; border-top: 2px dashed #000; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .tear-off .copy-label { font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #000; }
+  .tear-off .tear-receipt-no { font-size: 10px; font-weight: 700; color: #000; }
+  .tear-off .barcode-wrap svg { max-width: 160px; height: auto; }
 
-  .footer { text-align: center; margin-top: 20px; font-size: 9px; color: #000; border-top: 1px solid #000; padding-top: 12px; }
-  .footer .thank { font-size: 11px; color: #000; font-weight: 700; margin-bottom: 4px; }
+  .footer { text-align: center; margin-top: 6px; font-size: 8px; color: #000; border-top: 1px solid #000; padding-top: 6px; }
+  .footer .thank { font-size: 10px; color: #000; font-weight: 700; margin-bottom: 2px; }
 
   @media print {
     body, .receipt, .header, .meta-row, .info-card, table, thead th, tbody td,
@@ -129,8 +129,13 @@ export const RECEIPT_STYLES = `
       color: #000 !important;
       border-color: #000 !important;
     }
-    @page { margin: 10mm 10mm; size: A4 portrait; }
-    .receipt { page-break-inside: avoid; }
+    @page { margin: 8mm; size: A4 portrait; }
+    /* Single receipt is compact — keep each whole so two fit on one A4 sheet. */
+    .single-receipt { page-break-inside: avoid; break-inside: avoid; }
+    /* Family receipt may flow, but never split one student's block across pages. */
+    .family-receipt { page-break-inside: auto; break-inside: auto; }
+    .student-block { page-break-inside: avoid; break-inside: avoid; }
+    .student-header { break-after: avoid; }
     .no-print { display: none; }
   }
 `;

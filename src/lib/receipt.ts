@@ -11,8 +11,6 @@ import {
   renderMetaRow,
   renderLineTable,
   renderPreviousMonthsTable,
-  renderSummaryBlock,
-  renderPayDetails,
   renderSignatures,
   renderTearOff,
   renderFooter,
@@ -118,32 +116,19 @@ function buildReceiptHtml(data: ReceiptData): string {
     }
   }
 
-  if (data.totalDuePaise !== undefined) {
-    feeTableHtml += renderSummaryBlock({
-      totalDuePaise: data.totalDuePaise,
-      amountPaidPaise: data.totalPaidPaise,
-      balanceRemainingPaise: data.balanceRemainingPaise,
-      allocationRows: data.allocations,
-    });
-  } else if (!cm && data.allocations && data.allocations.length > 0) {
+  if (data.totalDuePaise === undefined && !cm && data.allocations && data.allocations.length > 0) {
     feeTableHtml += `<table><thead><tr><th>Description</th><th class="num">Amount (PKR)</th></tr></thead><tbody>`;
     for (const a of data.allocations) {
       feeTableHtml += `<tr><td>${a.label}</td><td class="num paid">${fmtPaise(a.amountPaise)}</td></tr>`;
     }
     feeTableHtml += `<tr class="total-row"><td>Total Paid</td><td class="num paid">${fmtPaise(data.totalPaidPaise)}</td></tr></tbody></table>`;
-    feeTableHtml += renderSummaryBlock({
-      totalDuePaise: data.totalPaidPaise,
-      amountPaidPaise: data.totalPaidPaise,
-      balanceRemainingPaise: data.balanceRemainingPaise,
-      showAmountInWords: true,
-    });
   }
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Receipt ${data.receiptNumber}</title><style>${RECEIPT_STYLES}</style></head>
 <body>
-<div class="receipt">
+<div class="receipt single-receipt">
   ${renderSchoolHeader({ tagline: title })}
   ${renderMetaRow(data.receiptNumber, data.date)}
   <div class="info-grid cols-2">
@@ -152,7 +137,6 @@ function buildReceiptHtml(data: ReceiptData): string {
     ${data.fatherName ? `<div class="info-card"><div class="label">Father</div><div class="value">${data.fatherName}</div></div>` : ''}
   </div>
   ${feeTableHtml}
-  ${renderPayDetails(data.paymentMethod, data.reference)}
   ${renderSignatures()}
   ${renderTearOff(data.receiptNumber, barcodeId, 'Student Copy')}
   ${renderFooter(data.receiptNumber, data.snapshotPrintCount)}

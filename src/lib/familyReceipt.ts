@@ -9,8 +9,6 @@ import {
   renderSchoolHeader,
   renderMetaRow,
   renderLineTable,
-  renderSummaryBlock,
-  renderPayDetails,
   renderSignatures,
   renderTearOff,
   renderFooter,
@@ -116,7 +114,7 @@ export function buildFamilyReceiptHtml(data: FamilyReceiptData): string {
 <html lang="en">
 <head><meta charset="UTF-8"><title>${data.receiptNumber}</title><style>${RECEIPT_STYLES}</style></head>
 <body>
-<div class="receipt">
+<div class="receipt family-receipt">
   ${renderSchoolHeader({ tagline: title })}
   ${renderMetaRow(data.receiptNumber, dateStr)}
   <div class="info-grid cols-3">
@@ -125,13 +123,6 @@ export function buildFamilyReceiptHtml(data: FamilyReceiptData): string {
     <div class="info-card"><div class="label">Students</div><div class="value">${data.students.length} in this payment</div></div>
   </div>
   ${data.students.map(s => renderStudentBlock(data, s)).join('')}
-  ${renderSummaryBlock({
-    totalDuePaise: data.totalDuePaise,
-    amountPaidPaise: data.amountPaidPaise,
-    balanceRemainingPaise: data.balanceAfterPaise,
-    balanceLabel: 'Family Balance Remaining',
-  })}
-  ${renderPayDetails(data.paymentMethod, data.reference)}
   ${renderSignatures()}
   ${renderTearOff(data.receiptNumber, barcodeId, 'Family Copy')}
   ${renderFooter(data.receiptNumber, data.printCount)}
