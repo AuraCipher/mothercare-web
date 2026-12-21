@@ -145,22 +145,12 @@ export function normalizeReceiptLine(item: any): ReceiptLine {
   return { name: item.name || 'Item', dueBeforePaise, paidPaise, remainingPaise };
 }
 
-export function renderSchoolHeader(opts?: {
-  schoolName?: string;
-  schoolAddress?: string;
-  schoolPhone?: string;
-  schoolEmail?: string;
-}): string {
-  const name = (opts?.schoolName || '').trim();
-  const address = (opts?.schoolAddress || '').trim();
-  const phone = opts?.schoolPhone?.trim() ? `Phone: ${opts.schoolPhone.trim()}` : '';
-  const email = opts?.schoolEmail?.trim() ? `Email: ${opts.schoolEmail.trim()}` : '';
-  const contact = [phone, email].filter(Boolean).join(' &nbsp;|&nbsp; ');
-  if (!name && !address && !contact) return '';
+/** Fixed school identity on every fee receipt — only the tagline varies by scenario. */
+export function renderSchoolHeader(opts?: { tagline?: string }): string {
+  const tagline = (opts?.tagline || '').trim();
   return `<div class="header">
-    ${name ? `<h1>${name}</h1>` : ''}
-    ${address ? `<div class="sub">${address}</div>` : ''}
-    ${contact ? `<div class="contact">${contact}</div>` : ''}
+    <h1>Mother Care School</h1>
+    ${tagline ? `<div class="sub">${tagline}</div>` : ''}
   </div>`;
 }
 

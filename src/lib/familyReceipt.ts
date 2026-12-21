@@ -120,12 +120,7 @@ export function buildFamilyReceiptHtml(data: FamilyReceiptData): string {
 <head><meta charset="UTF-8"><title>${data.receiptNumber}</title><style>${RECEIPT_STYLES}</style></head>
 <body>
 <div class="receipt">
-  ${renderSchoolHeader({
-    schoolName: data.schoolName,
-    schoolAddress: data.schoolAddress,
-    schoolPhone: data.schoolPhone,
-    schoolEmail: data.schoolEmail,
-  })}
+  ${renderSchoolHeader({ tagline: title })}
   <div class="receipt-title"><h2>${title}${templateBadge}${paidBadge}</h2></div>
   ${renderMetaRow(data.receiptNumber, dateStr)}
   <div class="info-grid cols-3">
