@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Package } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatCanteenMoney } from '@/lib/canteen';
 import { showToast } from '@/components/toast';
 import HierarchyBackButton from '@/components/hierarchy-back-button';
 
@@ -16,6 +17,12 @@ const emptyForm = {
   bundlePrice: '',
   unitsPerBundle: '',
 };
+
+/** Stationary prices are stored in paise — display them as PKR. */
+function formatPrice(paise: number | string | null | undefined) {
+  if (paise == null || paise === '') return '—';
+  return formatCanteenMoney(Number(paise) / 100);
+}
 
 export default function StationaryProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
@@ -156,30 +163,31 @@ export default function StationaryProductsPage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <HierarchyBackButton parentHref="/admin/stationary" label="Stationary" className="mb-4 flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream" />
-      <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
-        <Package size={20} className="text-violet-400" />
-        Stationary Products
-      </h1>
 
-      <div className="mb-3 mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-warm-muted">Catalog - unit & bundle pricing</p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-light text-warm-cream">
+            <Package size={22} className="text-violet-400" /> Products
+          </h1>
+          <p className="mt-1 text-xs text-warm-muted">Catalog — unit &amp; bundle pricing</p>
+        </div>
         <button type="button" onClick={openCreate} className="inline-flex items-center gap-1 rounded-lg bg-warm-accent px-4 py-2 text-xs font-medium text-[#1a1614]">
           <Plus size={14} /> Add product
         </button>
       </div>
 
-      <div className="mb-6 rounded-xl border border-warm-card-border bg-warm-card/30 p-3">
-        <p className="mb-2 text-[11px] text-warm-muted">Categories</p>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <input
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            placeholder="New category name"
-            className="rounded-lg border border-warm-card-border bg-[#1a1614] px-3 py-2 text-xs text-warm-cream outline-none focus:border-warm-accent"
-          />
-          <button type="button" onClick={addCategory} className="rounded-lg border border-warm-card-border px-3 py-2 text-xs text-warm-cream">Add category</button>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <div className="mb-3 flex flex-wrap gap-2 items-center">
+        <input
+          value={newCategory}
+          onChange={(e) => setNewCategory(e.target.value)}
+          placeholder="New category name"
+          className="rounded-lg border border-warm-card-border bg-[#1a1614] px-3 py-2 text-xs text-warm-cream outline-none focus:border-warm-accent"
+        />
+        <button type="button" onClick={addCategory} className="rounded-lg border border-warm-card-border px-3 py-2 text-xs text-warm-cream">
+          Add category
+        </button>
+      </div>
+      <div className="mb-6 flex flex-wrap gap-2">
           {categories.map((c) => (
             <div key={c.id} className="rounded border border-warm-card-border px-2 py-1 text-[11px] text-warm-cream">
               {editingCategoryId === c.id ? (
@@ -198,14 +206,48 @@ export default function StationaryProductsPage() {
             </div>
           ))}
           {!categories.length && <p className="text-xs text-yellow-400">No categories yet. Add one to enable product form.</p>}
-        </div>
       </div>
 
-      {loading ? <div className="h-20 animate-pulse rounded bg-warm-card" /> : (
+      {loading ? (
+        <div className="h-32 animate-pulse rounded-xl bg-warm-card" />
+      ) : products.length === 0 ? (
+        <p className="text-sm text-warm-muted">No products yet. Add a category, then create your first product.</p>
+      ) : (
         <div className="overflow-x-auto rounded-xl border border-warm-card-border">
           <table className="w-full text-xs">
-            <thead><tr className="border-b border-warm-card-border"><th className="p-2 text-left">Name</th><th className="p-2 text-left">Category</th><th className="p-2 text-left">Unit Price</th><th className="p-2 text-left">Bundle Price</th><th className="p-2 text-left">Units/Bundle</th><th className="p-2 text-left">Stock</th><th className="p-2 text-left">Status</th><th className="p-2" /></tr></thead>
-            <tbody>{products.map((p) => <tr key={p.id} className="border-b border-warm-card-border/50"><td className="p-2">{p.name}</td><td className="p-2">{p.category?.name}</td><td className="p-2">{(Number(p.unitPrice || 0) / 100).toFixed(2)}</td><td className="p-2">{p.bundlePrice != null ? (Number(p.bundlePrice || 0) / 100).toFixed(2) : '—'}</td><td className="p-2">{p.unitsPerBundle ?? '—'}</td><td className="p-2">{p.stockBundles} bundle, {p.stockUnits} unit</td><td className="p-2">{p.isActive ? 'Active' : 'Disabled'}</td><td className="p-2 text-right"><button onClick={() => openEdit(p)} className="mr-2 text-warm-accent">Edit</button><button onClick={() => toggleProduct(p)} className="text-warm-muted">{p.isActive ? 'Disable' : 'Enable'}</button></td></tr>)}</tbody>
+            <thead>
+              <tr className="border-b border-warm-card-border bg-warm-card/80 text-left text-warm-muted">
+                <th className="p-3">Product</th>
+                <th className="p-3">Category</th>
+                <th className="p-3">Unit price</th>
+                <th className="p-3">Bundle price</th>
+                <th className="p-3">Units / bundle</th>
+                <th className="p-3">Status</th>
+                <th className="p-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p.id} className="border-b border-warm-card-border/50">
+                  <td className="p-3 text-warm-cream">{p.name}</td>
+                  <td className="p-3 text-warm-muted">{p.category?.name}</td>
+                  <td className="p-3">{formatPrice(p.unitPrice)}</td>
+                  <td className="p-3">{formatPrice(p.bundlePrice)}</td>
+                  <td className="p-3 text-warm-muted">{p.unitsPerBundle ?? '—'}</td>
+                  <td className="p-3">{p.isActive ? 'Active' : 'Disabled'}</td>
+                  <td className="p-3">
+                    <div className="flex items-center justify-end gap-3">
+                      <button type="button" onClick={() => openEdit(p)} className="text-warm-accent hover:underline">
+                        Edit
+                      </button>
+                      <button type="button" onClick={() => toggleProduct(p)} className="text-warm-muted hover:text-warm-cream hover:underline">
+                        {p.isActive ? 'Disable' : 'Enable'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
           </table>
         </div>
       )}
