@@ -12,7 +12,6 @@ const fieldClass =
   'w-full rounded-lg border border-warm-card-border bg-[#1a1614] px-3 py-2 text-xs text-warm-cream outline-none focus:border-warm-accent';
 
 type StockFilter = 'all' | 'low' | 'out';
-type ReportScope = 'available' | 'all';
 
 function totalStockUnits(p: any) {
   const perBundle = Number(p.unitsPerBundle || 1);
@@ -28,7 +27,6 @@ export default function StationaryInventoryPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<StockFilter>('all');
-  const [scope, setScope] = useState<ReportScope>('available');
   const [editing, setEditing] = useState<any | null>(null);
   const [stockBundles, setStockBundles] = useState('');
   const [stockUnits, setStockUnits] = useState('');
@@ -81,13 +79,8 @@ export default function StationaryInventoryPage() {
     return activeRows;
   }, [activeRows, filter]);
 
-  /** What Print / Download will include — independent of the screen filter. */
-  const reportRows = useMemo(
-    () => scope === 'available'
-      ? activeRows.filter((p) => totalStockUnits(p) > 0)
-      : activeRows,
-    [activeRows, scope],
-  );
+  /** Print / CSV always covers every active product, independent of the screen filter. */
+  const reportRows = activeRows;
 
   const reportTotals = useMemo(() => reportRows.reduce((acc, p) => ({
     bundles: acc.bundles + Number(p.stockBundles || 0),
@@ -172,20 +165,6 @@ export default function StationaryInventoryPage() {
     </button>
   );
 
-  const scopeBtn = (id: ReportScope, label: string) => (
-    <button
-      type="button"
-      onClick={() => setScope(id)}
-      className={`rounded-lg border px-3 py-1.5 text-[11px] transition-colors print:hidden ${
-        scope === id
-          ? 'border-warm-accent bg-warm-accent/10 text-warm-cream'
-          : 'border-warm-card-border text-warm-muted hover:text-warm-cream'
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   const bundled = editing && Number(editing.unitsPerBundle || 0) > 1;
 
   return (
@@ -242,9 +221,6 @@ export default function StationaryInventoryPage() {
         {filterBtn('all', 'All')}
         {filterBtn('low', `Low stock (${stats.low})`)}
         {filterBtn('out', `Out of stock (${stats.out})`)}
-        <span className="mx-1 text-[10px] uppercase text-warm-muted/50">Print / CSV scope</span>
-        {scopeBtn('available', 'Available stock')}
-        {scopeBtn('all', 'All active items')}
       </div>
 
       {loading ? (
