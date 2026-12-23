@@ -398,7 +398,7 @@ function CanteenSalesContent() {
         <h1 className="flex items-center gap-2 text-lg font-light text-warm-cream">
           <ShoppingCart size={20} className="text-green-400" /> Daily Sales
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="relative">
           <button
             type="button"
             onClick={openDatePicker}
@@ -414,7 +414,7 @@ function CanteenSalesContent() {
             max={new Date().toISOString().slice(0, 10)}
             onChange={(e) => handleDateChange(e.target.value)}
             aria-label="Sale date"
-            className="sr-only"
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
             tabIndex={-1}
           />
         </div>
