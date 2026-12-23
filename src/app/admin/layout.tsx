@@ -242,6 +242,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const ay = academicYears.find(a => a.id === ayId);
     if (ay) localStorage.setItem('activeAYStatus', ay.status);
     setAyDropdownOpen(false);
+    window.dispatchEvent(new Event('mcs:scope-changed'));
   };
 
   const handleApplyAY = () => {
@@ -256,6 +257,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setActiveBranchId(branchId);
     localStorage.setItem('activeBranchId', branchId);
     setBranchDropdownOpen(false);
+    window.dispatchEvent(new Event('mcs:scope-changed'));
   };
 
   const handleSignOut = async () => {
