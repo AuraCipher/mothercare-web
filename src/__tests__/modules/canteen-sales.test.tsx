@@ -21,7 +21,7 @@ vi.mock('@/components/toast', () => ({ showToast: mockShowToast }));
 
 vi.mock('lucide-react', () => ({
   ChevronLeft: 'div', Minus: 'div', Plus: 'div', ShoppingCart: 'div', PackagePlus: 'div', X: 'div',
-  Trash2: 'div',
+  Trash2: 'div', CalendarDays: 'div',
 }));
 
 let lsStore: Record<string, string> = {};
@@ -62,6 +62,7 @@ type FetchOpts = {
   products?: typeof mockProducts;
   account?: { id: string; displayName: string } | null;
   draftItems?: Array<{ productId: string; sentQty: number; returnedQty: number }>;
+  existingSales?: any[];
   saleResponse?: () => Promise<unknown>;
   captured?: Captured;
 };
@@ -88,6 +89,9 @@ function createSalesFetch(opts: FetchOpts = {}): typeof fetch {
     if (url.includes('/canteen/accounts/acc1')) {
       const acc = opts.account ?? { id: 'acc1', displayName: 'Ahmed Khan' };
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true, data: acc }) } as Response);
+    }
+    if (url.includes('/canteen/sales?') && !init?.method) {
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true, data: opts.existingSales || [] }) } as Response);
     }
     if (url.includes('/canteen/sales') && init?.method === 'POST') {
       const data = opts.saleResponse
@@ -117,7 +121,7 @@ async function goToSettlement(sent = 3, name = 'Samosa') {
   fireEvent.click(await screen.findByText('Continue to Settlement →'));
   await screen.findByText('Step 2 — Sales & Loss Settlement');
   // Defaults are applied by an effect; wait until settlement can actually submit.
-  const confirm = await screen.findByText("Confirm today's sales");
+  const confirm = await screen.findByText('Confirm sales');
   await waitFor(() => expect(confirm).not.toBeDisabled());
 }
 
@@ -220,7 +224,7 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     await waitFor(() => expect(inputFor('Total cash (PKR)').value).toBe('80'));
     expect(inputFor('Total credit (PKR)').value).toBe('0');
     expect(screen.queryByText(/Cash \+ credit \+ loss must equal products total/)).not.toBeInTheDocument();
-    expect(screen.getByText("Confirm today's sales")).not.toBeDisabled();
+    expect(screen.getByText('Confirm sales')).not.toBeDisabled();
   });
 
   it('reduces cash automatically when credit is added', async () => {
@@ -231,7 +235,7 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     expect(inputFor('Total loss (PKR)').value).toBe('0');
     expect(screen.queryByText(/Cash \+ credit \+ loss must equal products total/)).not.toBeInTheDocument();
     // Confirm stays disabled until credit is allocated, not because totals drifted.
-    expect(screen.getByText("Confirm today's sales")).toBeDisabled();
+    expect(screen.getByText('Confirm sales')).toBeDisabled();
   });
 
   it('clamps an over-large split field instead of exceeding products total', async () => {
@@ -241,7 +245,7 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     await waitFor(() => expect(inputFor('Total credit (PKR)').value).toBe('90'));
     expect(inputFor('Total cash (PKR)').value).toBe('0');
     expect(screen.queryByText(/Cash \+ credit \+ loss must equal products total/)).not.toBeInTheDocument();
-    expect(screen.getByText("Confirm today's sales")).toBeDisabled(); // credit still unallocated
+    expect(screen.getByText('Confirm sales')).toBeDisabled(); // credit still unallocated
   });
 
   it('posts the full settlement payload including sent/returned/sold and loss', async () => {
@@ -253,7 +257,7 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     fireEvent.change(lossLabel.parentElement!.querySelector('input') as HTMLInputElement, { target: { value: '10' } });
     const cashLabel = screen.getByText('Total cash (PKR)');
     fireEvent.change(cashLabel.parentElement!.querySelector('input') as HTMLInputElement, { target: { value: '80' } });
-    fireEvent.click(screen.getByText("Confirm today's sales"));
+    fireEvent.click(screen.getByText('Confirm sales'));
     await waitFor(() => expect(captured.bodies.some((b) => b.includes('"lossAmount":10'))).toBe(true));
     const body = captured.bodies.map((b) => JSON.parse(b)).find((b) => b.idempotencyKey)!;
     expect(body.items).toEqual([{ productId: 'p1', sentQty: 3, returnedQty: 0, quantity: 3 }]);
@@ -276,7 +280,7 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     fireEvent.change(inputFor('Total loss (PKR)'), { target: { value: '25' } });
     await waitFor(() => expect(inputFor('Total credit (PKR)').value).toBe('65'));
     expect(inputFor('Total cash (PKR)').value).toBe('0');
-    fireEvent.click(screen.getByText("Confirm today's sales"));
+    fireEvent.click(screen.getByText('Confirm sales'));
     await waitFor(() => expect(captured.bodies.some((b) => b.includes('"accountId":"acc1"'))).toBe(true));
     const body = captured.bodies.map((b) => JSON.parse(b)).find((b) => b.idempotencyKey)!;
     expect(body.creditAmount).toBe(65);
@@ -298,7 +302,7 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     fireEvent.click(screen.getByText('Add to list'));
     fireEvent.change(await screen.findByPlaceholderText('Amount'), { target: { value: '90' } });
     await waitFor(() => expect(screen.getByText('Balanced')).toBeInTheDocument());
-    fireEvent.click(screen.getByText("Confirm today's sales"));
+    fireEvent.click(screen.getByText('Confirm sales'));
     await waitFor(() => expect(captured.bodies.some((b) => b.includes('"creditAllocations"'))).toBe(true));
     const body = captured.bodies.map((b) => JSON.parse(b)).find((b) => b.idempotencyKey)!;
     expect(body.creditAllocations).toEqual([
@@ -315,12 +319,28 @@ describe('CanteenSalesPage — Step 2 settlement', () => {
     });
     render(<CanteenSalesPage />);
     await goToSettlement(3);
-    const confirm = screen.getByText("Confirm today's sales");
+    const confirm = screen.getByText('Confirm sales');
     fireEvent.click(confirm);
     fireEvent.click(confirm);
     await waitFor(() => expect(
       captured.bodies.filter((b) => b.includes('"idempotencyKey"')).length,
     ).toBe(1));
     resolveSale({ success: true, data: { id: 'sale1' } });
+  });
+});
+
+describe('CanteenSalesPage — date selection', () => {
+  it('defaults to today and warns when a previous date already has sales', async () => {
+    global.fetch = createSalesFetch({
+      existingSales: [{ id: 's1', paymentType: 'CASH', totalAmount: 100 }],
+    });
+    render(<CanteenSalesPage />);
+
+    const picker = screen.getByLabelText('Sale date') as HTMLInputElement;
+    expect(picker.value).toBe(new Date().toISOString().slice(0, 10));
+    expect(picker.max).toBe(new Date().toISOString().slice(0, 10));
+
+    fireEvent.change(picker, { target: { value: '2026-12-01' } });
+    expect(await screen.findByText(/This date already has sales/)).toBeInTheDocument();
   });
 });

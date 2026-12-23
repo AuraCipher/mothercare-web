@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ChevronLeft, Minus, PackagePlus, Plus, ShoppingCart, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, Minus, PackagePlus, Plus, ShoppingCart, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api-error';
 import { friendlyErrorMessage } from '@/lib/errors';
@@ -42,7 +42,8 @@ export default function CanteenSalesPage() {
 function CanteenSalesContent() {
   const searchParams = useSearchParams();
   const presetAccountId = searchParams.get('accountId');
-  const [businessDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [businessDate, setBusinessDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [existingSalesWarning, setExistingSalesWarning] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
   const [products, setProducts] = useState<CanteenProduct[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -58,6 +59,21 @@ function CanteenSalesContent() {
   const [presetAccount, setPresetAccount] = useState<{ id: string; displayName: string } | null>(null);
   const [dispatchId, setDispatchId] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
+
+  const openDatePicker = () => {
+    const input = dateInputRef.current as (HTMLInputElement & { showPicker?: () => void }) | null;
+    if (!input) return;
+    try {
+      if (typeof input.showPicker === 'function') {
+        input.showPicker();
+        return;
+      }
+    } catch {
+      // Fall back to native click below.
+    }
+    input.click();
+  };
 
   const newIdempotencyKey = (): string => {
     if (typeof crypto !== 'undefined') {
@@ -75,6 +91,23 @@ function CanteenSalesContent() {
   const getIdemKey = () => {
     if (!idempotencyKeyRef.current) idempotencyKeyRef.current = newIdempotencyKey();
     return idempotencyKeyRef.current;
+  };
+
+  const handleDateChange = (value: string) => {
+    if (!value || value === businessDate) return;
+    setBusinessDate(value);
+    setStep(1);
+    setCart([]);
+    setCashAmount('');
+    setCreditAmount('');
+    setLossAmount('0');
+    setCreditLines([]);
+    setDispatchId(null);
+    setExistingSalesWarning(false);
+    idempotencyKeyRef.current = null;
+    api.getCanteenSales(value)
+      .then((r) => setExistingSalesWarning((r.data || []).length > 0))
+      .catch(() => setExistingSalesWarning(false));
   };
 
   const loadProducts = useCallback(() => {
@@ -313,7 +346,7 @@ function CanteenSalesContent() {
 
       await api.postCanteenSale(payload);
       outcome = 'success';
-      showToast('success', "Today's sale recorded");
+      showToast('success', `Sale recorded for ${businessDate}`);
       // Fresh dispatch for the next day's work.
       setCart([]);
       setCashAmount('');
@@ -353,16 +386,45 @@ function CanteenSalesContent() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <HierarchyBackButton
           parentHref={presetAccount ? `/admin/canteen/accounts/${presetAccount.id}` : '/admin/canteen'}
           label={presetAccount ? 'Account' : 'Canteen'}
           className="flex items-center gap-1 text-xs text-warm-muted hover:text-warm-cream"
         />
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-lg font-light text-warm-cream">
           <ShoppingCart size={20} className="text-green-400" /> Daily Sales
         </h1>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openDatePicker}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-warm-card-border bg-warm-card px-3 py-1.5 text-xs text-warm-cream hover:border-warm-accent/50 transition-colors"
+          >
+            <CalendarDays size={14} className="text-warm-accent" />
+            <span>{new Date(`${businessDate}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
+          </button>
+          <input
+            ref={dateInputRef}
+            type="date"
+            value={businessDate}
+            max={new Date().toISOString().slice(0, 10)}
+            onChange={(e) => handleDateChange(e.target.value)}
+            aria-label="Sale date"
+            className="sr-only"
+            tabIndex={-1}
+          />
+        </div>
       </div>
+
+      {existingSalesWarning && (
+        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
+          This date already has sales — new entries will be added to the existing totals.
+        </div>
+      )}
 
       {presetAccount && (
         <div className="mb-4 rounded-lg border border-pink-500/30 bg-pink-500/10 px-4 py-3 text-xs text-warm-cream">
@@ -529,7 +591,7 @@ function CanteenSalesContent() {
             onClick={step === 1 ? continueToSettlement : postSale}
             className="w-full rounded-lg bg-warm-accent py-2.5 text-sm font-medium text-[#1a1614] disabled:opacity-50"
           >
-            {submitting ? 'Saving…' : step === 1 ? 'Continue to Settlement →' : "Confirm today's sales"}
+            {submitting ? 'Saving…' : step === 1 ? 'Continue to Settlement →' : 'Confirm sales'}
           </button>
         </div>
       </section>
