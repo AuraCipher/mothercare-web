@@ -50,8 +50,8 @@ interface CanteenSummaryData {
 }
 
 interface ExpensesSummaryData {
-  month?: string; grandTotal?: number;
-  byType?: Record<string, { total: number; count: number }>;
+  month?: string; grandTotal?: number | string;
+  byType?: Record<string, { total: number | string; count: number }>;
 }
 
 interface UtilityReminder {
@@ -84,6 +84,27 @@ function ayStatusClass(status: string): string {
 function ayStatusLabel(status: string): string {
   return status.replace(/_/g, ' ').toLowerCase();
 }
+
+/** Amounts come back from Prisma decimals as either numbers or numeric strings. */
+function formatAmount(value: number | string | null | undefined): string {
+  if (value == null || value === '') return '—';
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toLocaleString() : '—';
+}
+
+function monthLabel(monthKey?: string): string {
+  if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return 'This month';
+  const d = new Date(`${monthKey}-01T00:00:00`);
+  return Number.isNaN(d.getTime())
+    ? 'This month'
+    : d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+}
+
+const EXPENSE_TYPES: Array<{ key: string; label: string }> = [
+  { key: 'PAYROLL', label: 'Payroll' },
+  { key: 'UTILITY', label: 'Utilities' },
+  { key: 'OTHER', label: 'Others' },
+];
 
 type ActionTileProps = {
   href: string; label: string; desc: string; icon: LucideIcon;
@@ -525,6 +546,57 @@ export default function AdminDashboard() {
             </div>
           )}
         </Panel>
+
+        <Panel
+          title="Expenses"
+          icon={Wallet}
+          action={
+            <Link href="/admin/expenses" className="inline-flex items-center gap-1 text-[11px] text-warm-accent hover:underline">
+              Open ledger <ArrowRight size={12} />
+            </Link>
+          }
+        >
+          {expenses == null ? (
+            <div className="flex flex-col items-start justify-center gap-2 py-8">
+              <p className="text-xs text-warm-muted">No expense data for this month yet.</p>
+              <Link href="/admin/expenses" className="inline-flex items-center gap-1 text-[11px] text-warm-accent hover:underline">
+                Open expenses <ArrowRight size={12} />
+              </Link>
+            </div>
+          ) : (
+            <>
+              <p className="text-[10px] uppercase tracking-wide text-warm-muted/60">
+                Outgoing · {monthLabel(expenses.month)}
+              </p>
+              <p className="mt-1 text-xl font-light text-warm-cream">
+                {formatAmount(expenses.grandTotal)}
+              </p>
+              <div className="mt-3 space-y-2 border-t border-warm-card-border pt-3">
+                {EXPENSE_TYPES.map(row => {
+                  const entry = expenses.byType?.[row.key];
+                  return (
+                    <div key={row.key} className="flex items-center justify-between gap-3 text-xs">
+                      <span className="flex items-center gap-1.5 text-warm-muted">
+                        {row.label}
+                        {entry?.count != null && (
+                          <span className="text-[10px] text-warm-muted/60">({entry.count})</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 font-medium text-warm-cream">
+                        {expenses.byType ? formatAmount(entry?.total ?? 0) : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-warm-card-border pt-3 text-[11px]">
+                <Link href="/admin/expenses/payroll" className="text-warm-muted hover:text-warm-accent">Payroll</Link>
+                <Link href="/admin/expenses/utilities" className="text-warm-muted hover:text-warm-accent">Utilities</Link>
+                <Link href="/admin/expenses/vouchers" className="text-warm-muted hover:text-warm-accent">Vouchers</Link>
+              </div>
+            </>
+          )}
+        </Panel>
       </div>
 
       {/* ── Today's operations ───────────────────────────── */}
@@ -575,39 +647,42 @@ export default function AdminDashboard() {
         </Panel>
 
         <Panel
-          title="Ledger Snapshot"
-          icon={Wallet}
+          title="Canteen Today"
+          icon={UtensilsCrossed}
           action={
-            <Link href="/admin/expenses" className="text-[11px] text-warm-accent hover:underline">
-              Expenses
+            <Link href="/admin/canteen/sales" className="inline-flex items-center gap-1 text-[11px] text-warm-accent hover:underline">
+              Open sales <ArrowRight size={12} />
             </Link>
           }
         >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-wide text-warm-muted/60">Canteen sales today</p>
-                <p className="mt-1 text-lg font-light text-warm-cream">
-                  {canteen?.totalSales != null ? `Rs ${Math.round(Number(canteen.totalSales)).toLocaleString()}` : '—'}
-                </p>
-              </div>
-              <UtensilsCrossed size={16} className="text-warm-accent shrink-0" />
+          {canteen == null ? (
+            <div className="flex flex-col items-start justify-center gap-2 py-6">
+              <p className="text-xs text-warm-muted">No canteen sales today yet.</p>
+              <Link href="/admin/canteen/sales" className="inline-flex items-center gap-1 text-[11px] text-warm-accent hover:underline">
+                View sales <ArrowRight size={12} />
+              </Link>
             </div>
-            <div className="border-t border-warm-card-border pt-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-wide text-warm-muted/60">Outgoing this month</p>
-                <p className="mt-1 text-lg font-light text-warm-cream">
-                  {expenses?.grandTotal != null ? Number(expenses.grandTotal).toLocaleString() : '—'}
+          ) : (
+            <>
+              <p className="text-[10px] uppercase tracking-wide text-warm-muted/60">Total sales</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <p className="text-xl font-light text-warm-cream">
+                  Rs {formatAmount(canteen.totalSales)}
                 </p>
+                <p className="text-xs text-warm-muted">{canteen.saleCount ?? 0} sales</p>
               </div>
-              <Wallet size={16} className="text-warm-accent shrink-0" />
-            </div>
-            {expenses?.byType && (
-              <p className="text-[10px] text-warm-muted/70">
-                Payroll {Number(expenses.byType.PAYROLL?.total ?? 0).toLocaleString()} · Utilities {Number(expenses.byType.UTILITY?.total ?? 0).toLocaleString()}
-              </p>
-            )}
-          </div>
+              <div className="mt-3 space-y-2 border-t border-warm-card-border pt-3 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-warm-muted">Cash</span>
+                  <span className="font-medium text-warm-cream">Rs {formatAmount(canteen.cashTotal)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-warm-muted">Credit</span>
+                  <span className="font-medium text-warm-cream">Rs {formatAmount(canteen.creditTotal)}</span>
+                </div>
+              </div>
+            </>
+          )}
         </Panel>
 
         <Panel

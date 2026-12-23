@@ -62,9 +62,23 @@ const attendanceToday = {
 function mockAllRequests() {
   mockGetBranchStats.mockResolvedValue(branchStats);
   mockGetStaffList.mockResolvedValue({ success: true, data: [{ userId: 'u1' }], meta: { total: 1 } });
-  mockGetExpensesSummary.mockResolvedValue({ success: true, data: { grandTotal: 45000, byType: { PAYROLL: 30000, UTILITY: 10000 } } });
+  mockGetExpensesSummary.mockResolvedValue({
+    success: true,
+    data: {
+      month: '2026-12',
+      grandTotal: '45000.00',
+      byType: {
+        PAYROLL: { total: '30000.00', count: 4 },
+        UTILITY: { total: '10000.00', count: 2 },
+        OTHER: { total: '5000.00', count: 3 },
+      },
+    },
+  });
   mockGetUtilityReminders.mockResolvedValue({ success: true, data: [{ id: 'u1', name: 'Electricity', reminderDayOfMonth: 23, isDueSoon: true }] });
-  mockGetCanteenSummary.mockResolvedValue({ success: true, data: { totalSales: 3200, saleCount: 18 } });
+  mockGetCanteenSummary.mockResolvedValue({
+    success: true,
+    data: { totalSales: '3200', cashTotal: '2200', creditTotal: '1000', saleCount: 18 },
+  });
   mockApiRequest.mockImplementation(async (path: string) => {
     if (path.startsWith('/admin/fees/analytics')) return feeAnalytics;
     if (path.startsWith('/staff/campus/attendance')) return attendanceToday;
@@ -113,6 +127,35 @@ describe('Admin Dashboard', () => {
     expect(screen.getByText('Class 5 — A')).toBeInTheDocument();
     expect(screen.getByText('Rs 3,200')).toBeInTheDocument();
     expect(screen.getByText('45,000')).toBeInTheDocument();
+  });
+
+  it('renders dynamic expenses breakdown and canteen split', async () => {
+    localStorage.setItem('activeBranchId', 'branch-1');
+    render(<AdminDashboard />);
+
+    expect(await screen.findByText('Outgoing · December 2026')).toBeInTheDocument();
+    expect(screen.getByText('45,000')).toBeInTheDocument();
+    expect(screen.getByText('(4)')).toBeInTheDocument();
+    expect(screen.getByText('(2)')).toBeInTheDocument();
+    expect(screen.getByText('(3)')).toBeInTheDocument();
+    expect(screen.getAllByText('30,000').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('10,000')).toBeInTheDocument();
+    expect(screen.getByText('5,000')).toBeInTheDocument();
+
+    expect(screen.getByText('18 sales')).toBeInTheDocument();
+    expect(screen.getByText('Rs 2,200')).toBeInTheDocument();
+    expect(screen.getByText('Rs 1,000')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open ledger/i })).toHaveAttribute('href', '/admin/expenses');
+  });
+
+  it('handles null expenses and canteen data gracefully', async () => {
+    localStorage.setItem('activeBranchId', 'branch-1');
+    mockGetExpensesSummary.mockResolvedValue({ success: true, data: null });
+    mockGetCanteenSummary.mockResolvedValue({ success: true, data: null });
+    render(<AdminDashboard />);
+
+    expect(await screen.findByText('No expense data for this month yet.')).toBeInTheDocument();
+    expect(screen.getByText('No canteen sales today yet.')).toBeInTheDocument();
   });
 
   it('shows select branch message when no activeBranchId', async () => {
